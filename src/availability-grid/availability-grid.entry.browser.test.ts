@@ -276,6 +276,35 @@ test('each change repaints only the slots that changed, once a frame, and report
   expect(reported).toHaveLength(2);
 });
 
+test('only the slots carry touch-action: none, and the header block lets the page pan vertically', () => {
+  const box = mount();
+  const panY = CSS.supports('touch-action', 'pan-y pinch-zoom') ? 'pan-y pinch-zoom' : 'pan-y';
+  const touchAction = (element: Element) => getComputedStyle(element).touchAction;
+  // touch-action isn't inherited: what applies is the intersection up the ancestor chain.
+  const chain = (element: Element | null): Element[] =>
+    element ? [element, ...chain(element.parentElement)] : [];
+  const setOn = (element: Element) =>
+    chain(element)
+      .map(touchAction)
+      .filter((action) => action !== 'auto');
+
+  // A finger on a slot always paints.
+  const slots = new Set<Element>(page.getByRole('gridcell').elements());
+  for (const slot of slots) expect(setOn(slot)).toEqual(['none']);
+  // The header block pans the page vertically (and pages the dates, with #13).
+  const [head] = page.getByRole('rowgroup').elements();
+  expect(head?.querySelector('[role="columnheader"]')).not.toBeNull();
+  for (const header of page.getByRole('columnheader').elements()) {
+    expect(setOn(header)).toEqual([panY]);
+  }
+  // The page scrolls from the time gutter.
+  for (const time of page.getByRole('rowheader').elements()) expect(setOn(time)).toEqual([]);
+  // Nothing else in the grid sets none.
+  for (const element of box.querySelectorAll('*')) {
+    if (!slots.has(element)) expect(touchAction(element)).not.toBe('none');
+  }
+});
+
 test('a second finger landing mid-drag neither paints nor ends the drag', async () => {
   mount();
 

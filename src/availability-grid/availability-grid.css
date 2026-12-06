@@ -21,19 +21,6 @@
     -webkit-touch-callout: none;
   }
 
-  /*
-   * Read-only slots don't paint, so they don't own touch (ADR-0010): a vertical pan
-   * anywhere scrolls the page, and pinch-zoom works everywhere it's supported.
-   */
-  .availability-grid[data-mode="read-only"] {
-    touch-action: pan-y;
-  }
-  @supports (touch-action: pan-y pinch-zoom) {
-    .availability-grid[data-mode="read-only"] {
-      touch-action: pan-y pinch-zoom;
-    }
-  }
-
   .availability-grid__row {
     display: grid;
     grid-template-columns: var(--ag-gutter-width) repeat(var(--ag-dates), minmax(0, 1fr));
@@ -171,5 +158,36 @@
   }
   .availability-grid__tooltip[hidden] {
     display: none;
+  }
+
+  /*
+   * Read-only slots don't paint, so they don't own touch (ADR-0010): a vertical pan
+   * anywhere scrolls the page, and pinch-zoom works everywhere it's supported.
+   */
+  .availability-grid[data-mode="read-only"] {
+    touch-action: pan-y;
+  }
+  @supports (touch-action: pan-y pinch-zoom) {
+    .availability-grid[data-mode="read-only"] {
+      touch-action: pan-y pinch-zoom;
+    }
+  }
+
+  /*
+   * Entry slots own touch (ADR-0009): a finger on a slot always paints. touch-action
+   * applies as the intersection up the ancestor chain, so nothing else in the grid sets
+   * none, and the page scrolls from the gutter, the header and everything around. The
+   * header block pans the page vertically; a sideways swipe there pages the dates.
+   */
+  .availability-grid[data-mode="entry"] .availability-grid__slot {
+    touch-action: none;
+  }
+  .availability-grid[data-mode="entry"] .availability-grid__head {
+    touch-action: pan-y;
+  }
+  @supports (touch-action: pan-y pinch-zoom) {
+    .availability-grid[data-mode="entry"] .availability-grid__head {
+      touch-action: pan-y pinch-zoom;
+    }
   }
 }
