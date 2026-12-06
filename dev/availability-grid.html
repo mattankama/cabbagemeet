@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Dev: read-only heatmap</title>
+  </head>
+  <body>
+    <!--
+      Dev only, served by `npm run dev` at /cabbagemeet/dev/availability-grid.html.
+      `vite build` builds index.html alone, so this page never ships. It shows the
+      read-only heatmap until a screen does, for checks such as the iOS Simulator's.
+      Query: ?dates=1-14 (default 5) and ?window=9-17 (start-end hours, end up to 24).
+    -->
+    <main class="page dev-heatmap">
+      <h1>Team offsite</h1>
+      <p class="dev-heatmap__caption"></p>
+      <div class="dev-heatmap__grid"></div>
+      <p>Below the grid, so the page scrolls past it.</p>
+    </main>
+    <script type="module" src="./availability-grid.ts"></script>
+  </body>
+</html>
