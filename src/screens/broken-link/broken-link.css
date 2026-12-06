@@ -1,0 +1,13 @@
+@layer screens {
+  .broken-link {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  /* The problem is a sentence, so it's set as a dialog title rather than a page title. */
+  .broken-link__problem {
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-heading);
+  }
+}

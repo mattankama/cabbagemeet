@@ -61,3 +61,17 @@ textarea {
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
 }
+
+/*
+ * A screen's main heading takes focus when the screen changes, so screen readers announce
+ * it. It isn't a control, so it shows no focus ring.
+ */
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* Screen changes: a same-document View Transition, a cross-fade on the motion tokens. */
+::view-transition-group(root) {
+  animation-duration: var(--motion-slow);
+  animation-timing-function: var(--ease-standard);
+}

@@ -1,0 +1,78 @@
+import {
+  type AvailabilityGrid,
+  mountAvailabilityGrid,
+} from '../../availability-grid/availability-grid';
+import { type EventValue, pendingParticipants } from '../../event/event';
+import { heatmapSlots } from '../heatmap-slots';
+import type { Screen } from '../screen';
+import './event-page.css';
+
+/** One element, with its class and text. */
+function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = '') {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  return node;
+}
+
+/**
+ * The event page, for an event link that isn't complete: the title, the pending
+ * participants' names to pick from, and the read-only heatmap of every response so far.
+ * Pending participants count as unknown, not busy.
+ */
+export function eventPageScreen(event: EventValue): Screen {
+  let main: HTMLElement | undefined;
+  let grid: AvailabilityGrid | undefined;
+
+  return {
+    render(root) {
+      const pending = pendingParticipants(event);
+      const roster = event.participants.length;
+
+      const title = element('h1', '', event.title);
+      title.dir = 'auto';
+
+      const prompt = element('h2', 'event-page__prompt', 'Pick your name');
+      prompt.id = 'event-page-prompt';
+      const names = element('ul', 'event-page__names');
+      names.setAttribute('aria-labelledby', prompt.id);
+      for (const { name } of pending) {
+        const button = element('button', 'event-page__name', name);
+        button.type = 'button';
+        button.dir = 'auto';
+        const item = element('li');
+        item.append(button);
+        names.append(item);
+      }
+      const picker = element('section', 'event-page__section');
+      picker.append(prompt, names);
+
+      const caption = element(
+        'p',
+        'event-page__caption',
+        `${roster - pending.length} of ${roster} have responded`,
+      );
+      const gridContainer = element('div');
+      const heatmap = element('section', 'event-page__section');
+      heatmap.append(caption, gridContainer);
+
+      main = element('main', 'page event-page');
+      main.append(title, picker, heatmap);
+      root.append(main);
+
+      grid = mountAvailabilityGrid(gridContainer, {
+        label: 'Responses so far',
+        dates: event.dates,
+        timeWindow: event.timeWindow,
+        mode: 'read-only',
+        slots: heatmapSlots(event),
+      });
+    },
+    dispose() {
+      grid?.dispose();
+      grid = undefined;
+      main?.remove();
+      main = undefined;
+    },
+  };
+}
