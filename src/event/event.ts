@@ -78,7 +78,8 @@ export interface EventDraft {
 /** Something wrong with one field of an event, for the form to show next to that field. */
 export type EventProblem =
   | { readonly field: 'title'; readonly kind: 'blank' | 'too-long' }
-  | { readonly field: 'dates'; readonly kind: 'none' | 'too-many' | 'past' }
+  /** `not-in-order` comes only from an event link: a new event's dates are put in order. */
+  | { readonly field: 'dates'; readonly kind: 'none' | 'too-many' | 'not-in-order' | 'past' }
   | {
       readonly field: 'time-window';
       readonly kind: 'not-whole-hours' | 'outside-the-day' | 'end-not-after-start';
@@ -112,21 +113,41 @@ export function createEvent(draft: EventDraft, today: IsoDate): CreateEventResul
   return problems.length === 0 ? { ok: true, event } : { ok: false, problems };
 }
 
+/**
+ * Every problem with an event decoded from an event link. Its dates may have passed: an
+ * event link keeps opening after them.
+ */
+export function validateEvent(event: EventValue): readonly EventProblem[] {
+  return findProblems(event, undefined);
+}
+
+/** Whether each date comes after the one before it. ISO dates compare as strings in date order. */
+function inDateOrder(dates: readonly IsoDate[]): boolean {
+  let previous = '';
+  for (const date of dates) {
+    if (date <= previous) return false;
+    previous = date;
+  }
+  return true;
+}
+
 /** Two names are the same participant when they differ only in spaces, Unicode form or case. */
 function nameKey(name: string): string {
   return name.trim().normalize('NFC').toLowerCase();
 }
 
-function findProblems(event: EventValue, today: IsoDate): EventProblem[] {
+/** Every problem with `event`, in the form's order. Dates before `today` are a problem if given. */
+function findProblems(event: EventValue, today: IsoDate | undefined): EventProblem[] {
   const problems: EventProblem[] = [];
   if (event.title.trim() === '') problems.push({ field: 'title', kind: 'blank' });
   else if (utf8Length(event.title) > TITLE_MAX_BYTES) {
     problems.push({ field: 'title', kind: 'too-long' });
   }
-  // ISO dates compare as strings in date order.
-  if (event.dates.length === 0) problems.push({ field: 'dates', kind: 'none' });
-  else if (event.dates.length > MAX_DATES) problems.push({ field: 'dates', kind: 'too-many' });
-  else if (event.dates.some((date) => date < today)) {
+  const { dates } = event;
+  if (dates.length === 0) problems.push({ field: 'dates', kind: 'none' });
+  else if (dates.length > MAX_DATES) problems.push({ field: 'dates', kind: 'too-many' });
+  else if (!inDateOrder(dates)) problems.push({ field: 'dates', kind: 'not-in-order' });
+  else if (today !== undefined && dates.some((date) => date < today)) {
     problems.push({ field: 'dates', kind: 'past' });
   }
   const { start, end } = event.timeWindow;
