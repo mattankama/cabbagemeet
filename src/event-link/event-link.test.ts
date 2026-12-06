@@ -2,6 +2,7 @@ import { Buffer } from 'node:buffer';
 import { crc32, inflateRawSync } from 'node:zlib';
 import { describe, expect, test } from 'vitest';
 import { type EventValue, heatmap, isComplete, pendingParticipants } from '../event/event';
+import { bestTimeRanges } from '../results/results';
 import { decode, encode } from './event-link';
 import { v1Fixtures } from './fixtures-v1';
 
@@ -88,6 +89,25 @@ describe('the v1 fixtures, by name', () => {
       'worstCase',
     ]);
     expect(complete.event.participants).toHaveLength(4);
+  });
+
+  test('complete ranks the time ranges its comment names, and nobodyFreeAnywhere has none', () => {
+    const ranked = bestTimeRanges(complete.event).map(
+      ({ date, startMinutes, endMinutes, cant }) => ({
+        date,
+        startMinutes,
+        endMinutes,
+        cant,
+      }),
+    );
+    expect(ranked).toEqual([
+      { date: '2027-01-14', startMinutes: 19.5 * 60, endMinutes: 21 * 60, cant: [] },
+      { date: '2027-01-12', startMinutes: 20 * 60, endMinutes: 21 * 60, cant: [] },
+      { date: '2027-01-12', startMinutes: 21 * 60, endMinutes: 22 * 60, cant: ['Dev'] },
+      { date: '2027-01-13', startMinutes: 18 * 60, endMinutes: 19 * 60, cant: ['Chloé'] },
+      { date: '2027-01-13', startMinutes: 19 * 60, endMinutes: 20 * 60, cant: ['Ben'] },
+    ]);
+    expect(bestTimeRanges(nobodyFreeAnywhere.event)).toEqual([]);
   });
 
   test('emptyResponse has a participant who answered free at none of the times', () => {
