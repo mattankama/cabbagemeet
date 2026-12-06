@@ -11,7 +11,8 @@
  * README.md in this folder.
  *
  * Values marked [CM] were decided for CabbageMeet on 2026-12-05 (contrast
- * fixes and gaps the sites don't cover). Everything else is captured as-is.
+ * fixes and gaps the sites don't cover) and 2026-12-06 (grid column width).
+ * Everything else is captured as-is.
  *
  * Layer 1 is the raw palette (named by hue + lightness).
  * Layer 2 is the role tokens. Every role colour points at a palette token.
@@ -274,6 +275,7 @@
   --slot-mark-width: 2px;         /* inset ring: box-shadow inset 0 0 0 2px <mark colour> */
   --slot-mark-line-width: 1px;    /* heat 5 only: a second inset shadow, 2px + 1px, in the line colour */
   --slot-dim-opacity: 0.4;        /* Results: slots outside the highlighted time range */
+  --grid-column-max-width: 96px;  /* date columns stop growing here; the grid sits at the left (ADR-0010) */
 
   /* [CM] Motion (the sites define none). One global prefers-reduced-motion rule
      turns these to 0ms. */

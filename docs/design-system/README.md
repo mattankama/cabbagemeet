@@ -4,7 +4,7 @@ Captured 2026-12-05. The tokens live in [`tokens.css`](./tokens.css). They are *
 
 Only style values were captured: no page content, logos, icons, images, behaviour or motion.
 
-On top of the captured values, a few were **decided for CabbageMeet** in the architecture interview on 2026-12-05: contrast fixes, the heatmap ramp, slot states, motion and a few small gaps. They're marked `[CM]` in `tokens.css` and listed in [CabbageMeet additions](#cabbagemeet-additions). Everything else is exactly as captured. How tokens are used (two layers, components read role tokens only) is in [ADR-0005](../adr/0005-plain-css-with-two-token-layers.md).
+On top of the captured values, a few were **decided for CabbageMeet** in the architecture interview on 2026-12-05: contrast fixes, the heatmap ramp, slot states, motion and a few small gaps. The grid's maximum column width followed on 2026-12-06. They're marked `[CM]` in `tokens.css` and listed in [CabbageMeet additions](#cabbagemeet-additions). Everything else is exactly as captured. How tokens are used (two layers, components read role tokens only) is in [ADR-0005](../adr/0005-plain-css-with-two-token-layers.md).
 
 ## Sources and pages visited
 
@@ -312,8 +312,12 @@ The entry screen shows **one combined grid**: each slot's fill is the heat level
 | Selected (yours) | 2px white inset ring on every heat level; on heat 5, a 1px dark line just inside it | `--slot-mark-width`, `--color-slot-mark`, `--slot-mark-line-width`, `--color-slot-mark-line` |
 | Keyboard focus | Accent ring outside a 2px page-colour gap, so it reads next to any heat level | `--shadow-focus-slot` |
 | Hover (mouse only) | 12% light overlay, plus the tooltip with the count | `--color-slot-hover` |
-| Results: highlighted time range | Hovering or focusing a ranked time range outlines its slots (2px, 1px offset) and dims all other slots | `--color-range-outline`, `--slot-dim-opacity` (0.4) |
+| Results: highlighted time range | Hovering, focusing or tapping a ranked time range outlines its slots (2px, 1px offset) and dims all other slots | `--color-range-outline`, `--slot-dim-opacity` (0.4) |
 | Dragging | **No separate style.** A drag paints the final state live, and an interrupted drag keeps what it painted, so nothing is ever provisional | n/a |
+
+### Grid columns
+
+Decided 2026-12-06. Date columns stretch with the space and stop at `--grid-column-max-width` (96px, four slot heights) on any screen. A grid narrower than its container sits at the left, lined up with the text above it. When a column can't be at least 44px wide, the dates page instead ([ADR-0009](../adr/0009-availability-grid-touch-and-drag.md), [ADR-0010](../adr/0010-grid-keyboard-read-only-heatmaps-column-width.md)).
 
 ### Small gaps filled
 
