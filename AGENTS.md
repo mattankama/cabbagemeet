@@ -1,12 +1,10 @@
 # AGENTS.md
 
-Guidance for coding agents in this repository. Claude Code loads it through `CLAUDE.md`.
-
 ## CabbageMeet
 
 A static site where a group finds a time to meet, with no server: the event and every response travel in the event link, handed from one participant to the next until the event is complete. `GLOSSARY.md` defines the domain words (participant, roster, slot, time range, event link, handoff); use them in code, docs and issues.
 
-The repo holds decisions, not code yet. There is no `package.json`, so there are no build, lint or test commands. Once code exists, take commands from its `package.json` scripts.
+The repo holds decisions, not code yet, so there are no build, lint or test commands. Once a `package.json` exists, take them from its scripts.
 
 ## Decisions by area
 
@@ -29,7 +27,7 @@ The ADRs in `docs/adr/` are binding. Before working in an area, read its ADR:
 The repo goes public, history included, at the first deploy (ADR-0008).
 
 - Name the design system's two source sites only as Source A and Source B.
-- Changes reach `main` through pull requests.
+- Changes reach `main` only through pull requests, and the owner merges them.
 
 ## Agent skills
 
