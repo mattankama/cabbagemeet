@@ -44,10 +44,11 @@ describe.each([
   });
 
   test('a Hebrew letter keeps its vowel points', () => {
-    // שָׁלוֹם: shin with its dot and qamats (6 bytes), lamed (2), vav with holam (4), mem (2).
-    const shalom = 'שָׁלוֹם';
+    // Shalom with vowel points: shin with its dot and qamats (6 bytes), lamed (2),
+    // vav with holam (4), final mem (2).
+    const shalom = '\u05E9\u05C1\u05B8\u05DC\u05D5\u05B9\u05DD';
     expect(fitToByteLimit(shalom, 11)).toEqual({
-      text: 'שָׁל',
+      text: '\u05E9\u05C1\u05B8\u05DC',
       bytesLeft: 3,
     });
   });
