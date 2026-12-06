@@ -3,9 +3,16 @@
  * per date and a row per time, each slot filled with its heat level. Framework-free
  * (ADR-0003): it imports nothing from `screens/` or `app/`.
  */
-import { type HeatLevel, type IsoDate, slotsPerDate, type TimeWindow } from '../event/event';
+import {
+  type HeatLevel,
+  type IsoDate,
+  type SlotIndex,
+  slotsPerDate,
+  type TimeWindow,
+} from '../event/event';
 import { buildGridDom, showSlot } from './grid-dom';
 import { gridKeyTarget, type Place } from './grid-keys';
+import { attachPainting } from './painting';
 import { createRovingFocus } from './roving-focus';
 import { createTooltip } from './tooltip';
 import './availability-grid.css';
@@ -22,20 +29,37 @@ export interface GridSlot {
   tooltip: string;
 }
 
-export interface AvailabilityGridInput {
+interface GridInputBase {
   /** The grid's accessible name. */
   label: string;
   /** The event's dates, in date order. */
   dates: readonly IsoDate[];
   timeWindow: TimeWindow;
-  /** `read-only` for the heatmaps on the event page and Results. */
-  mode: 'read-only';
-  /** One per slot, indexed by the event's `SlotIndex`: `date * slotsPerDate + slot`. */
+  /**
+   * One per slot, indexed by the event's `SlotIndex`: `date * slotsPerDate + slot`. On
+   * the entry grid, the heat counts the other participants' responses.
+   */
   slots: readonly GridSlot[];
 }
 
-/** What can change on a mounted grid. Its dates, time window and mode are fixed. */
-export type AvailabilityGridUpdate = Partial<Pick<AvailabilityGridInput, 'label' | 'slots'>>;
+/** A heatmap on the event page or Results: nothing to paint. */
+export interface ReadOnlyGridInput extends GridInputBase {
+  mode: 'read-only';
+}
+
+/** The entry grid: you paint the slots when you're free over the others' heatmap. */
+export interface EntryGridInput extends GridInputBase {
+  mode: 'entry';
+  /** Your selection when the grid mounts: the slots you're free. */
+  selection: ReadonlySet<SlotIndex>;
+  /** Called with your whole selection after each change. */
+  onSelectionChange(selection: ReadonlySet<SlotIndex>): void;
+}
+
+export type AvailabilityGridInput = ReadOnlyGridInput | EntryGridInput;
+
+/** What can change on a mounted grid. Its dates, time window, mode and selection are fixed. */
+export type AvailabilityGridUpdate = Partial<Pick<GridInputBase, 'label' | 'slots'>>;
 
 /** A mounted grid. */
 export interface AvailabilityGrid {
@@ -69,6 +93,12 @@ export function mountAvailabilityGrid(
   const slotOf = (target: EventTarget | null) => (target ? slotIndex.get(target) : undefined);
   container.append(dom.root);
 
+  /**
+   * The dates on screen. A drag stays on them, and so does a keyboard rectangle. Every
+   * date shows for now; paging (#13) narrows this to the page.
+   */
+  const shownDates = () => ({ first: 0, count: input.dates.length });
+
   const listening = new AbortController();
   const on = <K extends keyof HTMLElementEventMap>(
     target: HTMLElement | Document,
@@ -95,6 +125,21 @@ export function mountAvailabilityGrid(
     // Not the browser's scroll, which would leave the slot under the sticky header.
     focus: (cell) => cell.focus({ preventScroll: true }),
   });
+
+  // --- Painting your selection (entry grid) ------------------------------------------
+
+  const painting =
+    input.mode === 'entry'
+      ? attachPainting({
+          dom,
+          dates: input.dates.length,
+          slotsPerDate: perDate,
+          selection: input.selection,
+          onSelectionChange: input.onSelectionChange,
+          shownDates,
+          focus,
+        })
+      : undefined;
 
   /** Scrolls the page just enough to show a slot and its focus ring below the sticky header. */
   const reveal = (cell: HTMLElement) => {
@@ -201,6 +246,7 @@ export function mountAvailabilityGrid(
     },
     dispose() {
       listening.abort();
+      painting?.dispose();
       focus.dispose();
       dom.root.remove();
     },
