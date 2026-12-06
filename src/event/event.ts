@@ -176,3 +176,51 @@ function findProblems(event: EventValue, today: IsoDate | undefined): EventProbl
   }
   return problems;
 }
+
+/** How many 30-minute slots each date has: (end − start) × 2. */
+export function slotsPerDate(timeWindow: TimeWindow): number {
+  return (timeWindow.end - timeWindow.start) * 2;
+}
+
+/** A participant by their place on the roster (0 is the host) and their name. */
+export interface RosterEntry {
+  readonly index: number;
+  readonly name: string;
+}
+
+/** The participants with no response yet, in roster order. */
+export function pendingParticipants(event: EventValue): readonly RosterEntry[] {
+  return event.participants.flatMap(({ name, response }, index) =>
+    response === null ? [{ index, name }] : [],
+  );
+}
+
+/** Whether every participant on the roster has a response. */
+export function isComplete(event: EventValue): boolean {
+  return event.participants.every(({ response }) => response !== null);
+}
+
+export type SubmitResponseResult =
+  | { readonly ok: true; readonly event: EventValue }
+  | { readonly ok: false; readonly reason: 'already-responded' | 'not-on-roster' };
+
+/**
+ * Returns a new event with the response of the participant at `index` on the roster set to
+ * `slots`, which may be empty. A response is locked once submitted, so a participant who
+ * already has one is refused. The event passed in is left unchanged.
+ */
+export function submitResponse(
+  event: EventValue,
+  index: number,
+  slots: ReadonlySet<SlotIndex>,
+): SubmitResponseResult {
+  const participant = event.participants[index];
+  if (participant === undefined) return { ok: false, reason: 'not-on-roster' };
+  if (participant.response !== null) return { ok: false, reason: 'already-responded' };
+
+  const response: Response = new Set(slots);
+  const participants = event.participants.map((other, i) =>
+    i === index ? { name: other.name, response } : other,
+  );
+  return { ok: true, event: { ...event, participants } };
+}
