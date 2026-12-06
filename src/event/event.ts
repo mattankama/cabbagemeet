@@ -182,6 +182,55 @@ export function slotsPerDate(timeWindow: TimeWindow): number {
   return (timeWindow.end - timeWindow.start) * 2;
 }
 
+/** A slot's heat level, from 0 (nobody free) to 5 (everyone counted is free). */
+export type HeatLevel = 0 | 1 | 2 | 3 | 4 | 5;
+
+/** One slot of the heatmap. */
+export interface SlotHeat {
+  readonly level: HeatLevel;
+  /** The counted participants free at this slot, in roster order. */
+  readonly free: readonly string[];
+  /** The counted participants not free at this slot, in roster order. */
+  readonly cant: readonly string[];
+}
+
+export interface HeatmapOptions {
+  /**
+   * The roster index of a participant to leave out, so their response isn't counted: on the
+   * entry screen, the heatmap counts only the other participants' responses.
+   */
+  readonly except?: number;
+}
+
+/**
+ * The heat of every slot of the event, indexed by `SlotIndex`. It counts the responses of
+ * every participant, or all but one (`except`). Pending participants are never counted.
+ */
+export function heatmap(event: EventValue, { except }: HeatmapOptions = {}): readonly SlotHeat[] {
+  const slotCount = event.dates.length * slotsPerDate(event.timeWindow);
+  const counted = event.participants.filter(
+    (participant, index): participant is Participant & { readonly response: Response } =>
+      participant.response !== null && index !== except,
+  );
+  return Array.from({ length: slotCount }, (_, slot) => {
+    const free: string[] = [];
+    const cant: string[] = [];
+    for (const { name, response } of counted) (response.has(slot) ? free : cant).push(name);
+    return { level: heatLevel(free.length, counted.length), free, cant };
+  });
+}
+
+/** The band of `free` out of `counted`: 0 nobody, 1 under 25%, 2 to 50%, 3 to 75%, 4, 5 everyone. */
+function heatLevel(free: number, counted: number): HeatLevel {
+  if (free === 0) return 0;
+  if (free === counted) return 5;
+  // Compared in whole numbers, so a boundary such as 25% is never missed by rounding.
+  if (4 * free < counted) return 1;
+  if (4 * free < 2 * counted) return 2;
+  if (4 * free < 3 * counted) return 3;
+  return 4;
+}
+
 /** A participant by their place on the roster (0 is the host) and their name. */
 export interface RosterEntry {
   readonly index: number;
