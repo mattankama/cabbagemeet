@@ -106,6 +106,27 @@
     box-shadow: var(--shadow-focus-slot);
   }
 
+  /*
+   * Your selection (entry grid): a white ring inside the tile on every heat level. The
+   * shadow is inset, so it sits inside the 1px gap border. On heat 5 a white ring alone
+   * is 2.10:1 against the fill, so a dark line sits just inside it (ADR-0009). There's
+   * no separate dragging style.
+   */
+  .availability-grid__slot[aria-selected="true"] {
+    --ag-mark: inset 0 0 0 var(--slot-mark-width) var(--color-slot-mark);
+    box-shadow: var(--ag-mark);
+  }
+  .availability-grid__slot[aria-selected="true"][data-heat="5"] {
+    --ag-mark:
+      inset 0 0 0 var(--slot-mark-width) var(--color-slot-mark),
+      inset 0 0 0 calc(var(--slot-mark-width) + var(--slot-mark-line-width))
+      var(--color-slot-mark-line);
+  }
+  /* Focused and selected: the focus ring outside, your ring inside. */
+  .availability-grid__slot[aria-selected="true"]:focus-visible {
+    box-shadow: var(--shadow-focus-slot), var(--ag-mark);
+  }
+
   /* Mouse hover lightens the slot (its tooltip shows the count). */
   @media (hover: hover) {
     .availability-grid__slot:hover {

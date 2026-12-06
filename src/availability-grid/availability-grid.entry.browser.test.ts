@@ -5,6 +5,7 @@ import type { SlotIndex } from '../event/event';
 import {
   type AvailabilityGrid,
   type EntryGridInput,
+  type GridSlot,
   mountAvailabilityGrid,
 } from './availability-grid';
 
@@ -65,6 +66,7 @@ async function mountAndTabIn(input = entry()) {
   box.prepend(before);
   before.focus();
   await userEvent.tab();
+  return before;
 }
 
 const slotCell = (slot: SlotIndex) =>
@@ -365,4 +367,85 @@ test('Shift+Arrow at the edge of the dates moves nothing and paints nothing', as
   expect(focusedSlot()).toBe(index(2, 3));
   expect(shownSelection()).toEqual([]);
   expect(reported).toEqual([]);
+});
+
+/** The heatmap ramp, from docs/design-system/README.md ("Heatmap ramp"). */
+const HEAT_FILLS = [
+  'rgb(37, 37, 39)',
+  'rgb(49, 55, 51)',
+  'rgb(64, 74, 67)',
+  'rgb(78, 93, 83)',
+  'rgb(93, 113, 100)',
+  'rgb(143, 180, 156)',
+];
+/** Your selection: a 2 px white inset ring (--color-slot-mark, --slot-mark-width). */
+const RING = 'rgb(245, 245, 247) 0px 0px 0px 2px inset';
+/** On heat 5, a 1 px dark line just inside the ring (--color-slot-mark-line). */
+const LINE = 'rgb(22, 22, 24) 0px 0px 0px 3px inset';
+
+/** Slot `n` at heat level n mod 6, so dates 0 and 1 hold every level once each. */
+const everyHeat = () =>
+  entry().slots.map((slot, n) => ({ ...slot, heat: (n % 6) as GridSlot['heat'] }));
+
+test('your selection is a white ring on every heat level, with a dark line inside it on heat 5', () => {
+  // Slots 0 to 5 are selected, one per heat level; slots 6 to 11 aren't.
+  mount(entry({ slots: everyHeat(), selection: new Set([0, 1, 2, 3, 4, 5]) }));
+
+  for (let slot = 0; slot < 12; slot++) {
+    const style = getComputedStyle(slotCell(slot).element());
+    const heat = slot % 6;
+    // The fill is the heat level, selected or not.
+    expect(style.backgroundColor).toBe(HEAT_FILLS[heat]);
+    if (slot >= 6) expect(style.boxShadow).toBe('none');
+    else expect(style.boxShadow).toBe(heat === 5 ? `${RING}, ${LINE}` : RING);
+  }
+});
+
+test('keyboard focus on a selected slot shows the focus ring and your ring together', async () => {
+  await mountAndTabIn(entry({ slots: everyHeat(), selection: new Set([0, 5]) }));
+
+  const shadow = () => getComputedStyle(document.activeElement as Element).boxShadow;
+  // --shadow-focus-slot: the accent outside a 2 px page-colour gap.
+  const focusRing = 'rgb(22, 22, 24) 0px 0px 0px 2px, rgb(143, 180, 156) 0px 0px 0px 4px';
+  expect(shadow()).toBe(`${focusRing}, ${RING}`);
+  await userEvent.keyboard('{ArrowDown}');
+  expect(shadow()).toBe(focusRing);
+  await userEvent.keyboard('{ArrowRight}');
+  expect(focusedSlot()).toBe(5);
+  expect(shadow()).toBe(`${focusRing}, ${RING}, ${LINE}`);
+});
+
+test('mouse hover shows the lighter overlay and the count tooltip; keyboard focus or a tap shows none', async () => {
+  const before = await mountAndTabIn(
+    entry({
+      slots: entry().slots.map((slot, n) => ({ ...slot, tooltip: `${n % 6} of 5 free` })),
+      selection: new Set([index(1, 0)]),
+    }),
+  );
+  const shownTooltips = () =>
+    page
+      .getByText(/of 5 free$/)
+      .elements()
+      .filter((element) => element.checkVisibility())
+      .map((element) => element.textContent);
+  // The mouse is off the grid (an earlier test may have left it anywhere).
+  await userEvent.hover(before);
+  expect(focusedSlot()).toBe(index(0, 0));
+  expect(shownTooltips()).toEqual([]);
+
+  await userEvent.hover(slotCell(index(1, 0)));
+  expect(shownTooltips()).toEqual(['4 of 5 free']);
+  // --color-slot-hover: a 12% light overlay on the heat fill, under your ring.
+  const style = getComputedStyle(slotCell(index(1, 0)).element());
+  expect(style.backgroundImage).toMatch(/^linear-gradient\(.*0\.12\)/);
+  expect(style.boxShadow).toBe(RING);
+  await userEvent.hover(before);
+  expect(shownTooltips()).toEqual([]);
+
+  // A tap paints, and shows nothing more.
+  const touch = finger();
+  touch.down(index(2, 1));
+  touch.up();
+  expect(shownSelection()).toEqual([index(1, 0), index(2, 1)]);
+  expect(shownTooltips()).toEqual([]);
 });

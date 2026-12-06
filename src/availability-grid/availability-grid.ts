@@ -171,6 +171,9 @@ export function mountAvailabilityGrid(
     const cell = index === undefined ? undefined : dom.slots[index];
     if (index === undefined || !cell?.matches(':focus-visible')) return;
     reveal(cell);
+    // Read-only grids show the focused slot's tooltip (ADR-0010). On the entry grid, the
+    // keys paint, and the count is in the slot's accessible name.
+    if (input.mode !== 'read-only') return;
     keyboardFocused = index;
     showTooltip();
   });
@@ -189,37 +192,42 @@ export function mountAvailabilityGrid(
     showTooltip();
   });
 
-  // A press that doesn't move far enough to scroll or swipe is a tap.
-  let press: { pointerId: number; x: number; y: number; slot: number } | undefined;
-  on(dom.body, 'pointerdown', (event) => {
-    const slot = slotOf(event.target);
-    if (event.pointerType === 'mouse' || !event.isPrimary || slot === undefined) return;
-    press = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, slot };
-  });
-  on(dom.body, 'pointermove', (event) => {
-    if (event.pointerId !== press?.pointerId) return;
-    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > TAP_SLOP) press = undefined;
-  });
-  on(dom.body, 'pointerup', (event) => {
-    if (event.pointerId !== press?.pointerId) return;
-    tapped = press.slot;
-    press = undefined;
-    showTooltip();
-  });
-  on(dom.body, 'pointercancel', (event) => {
-    if (event.pointerId === press?.pointerId) press = undefined;
-  });
-  // A press anywhere but on a slot puts the tapped slot's tooltip away.
-  on(
-    document,
-    'pointerdown',
-    (event) => {
-      if (tapped === undefined || slotOf(event.target) !== undefined) return;
-      tapped = undefined;
+  // Read-only grids: a press that doesn't move far enough to scroll or swipe is a tap,
+  // and shows the slot's tooltip. On the entry grid, a tap paints.
+  if (input.mode === 'read-only') {
+    let press: { pointerId: number; x: number; y: number; slot: number } | undefined;
+    on(dom.body, 'pointerdown', (event) => {
+      const slot = slotOf(event.target);
+      if (event.pointerType === 'mouse' || !event.isPrimary || slot === undefined) return;
+      press = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, slot };
+    });
+    on(dom.body, 'pointermove', (event) => {
+      if (event.pointerId !== press?.pointerId) return;
+      if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > TAP_SLOP) {
+        press = undefined;
+      }
+    });
+    on(dom.body, 'pointerup', (event) => {
+      if (event.pointerId !== press?.pointerId) return;
+      tapped = press.slot;
+      press = undefined;
       showTooltip();
-    },
-    { capture: true },
-  );
+    });
+    on(dom.body, 'pointercancel', (event) => {
+      if (event.pointerId === press?.pointerId) press = undefined;
+    });
+    // A press anywhere but on a slot puts the tapped slot's tooltip away.
+    on(
+      document,
+      'pointerdown',
+      (event) => {
+        if (tapped === undefined || slotOf(event.target) !== undefined) return;
+        tapped = undefined;
+        showTooltip();
+      },
+      { capture: true },
+    );
+  }
 
   // Escape puts the tooltip away (WCAG 1.4.13) until focus or the pointer moves on.
   on(document, 'keydown', (event) => {
