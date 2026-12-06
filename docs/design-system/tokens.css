@@ -1,0 +1,296 @@
+/*
+ * CabbageMeet design tokens (dark-only)
+ *
+ * Captured 2026-12-05 from two reference sites, read in the browser:
+ *   Primary:   Source A  (wins where the two differ)
+ *   Secondary: Source B  (confirms values, fills gaps)
+ * The sites are deliberately not named, because this repo will be public.
+ *
+ * Dark-only: these dark values are the defaults. There is no light block.
+ * Light values, sources per token, contrast results and resolved gaps are in
+ * README.md in this folder.
+ *
+ * Values marked [CM] were decided for CabbageMeet on 2026-12-05 (contrast
+ * fixes and gaps the sites don't cover). Everything else is captured as-is.
+ *
+ * Layer 1 is the raw palette (named by hue + lightness).
+ * Layer 2 is the role tokens. Every role colour points at a palette token.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* ------------------------------------------------------------------ */
+  /* Layer 1: raw palette                                               */
+  /* ------------------------------------------------------------------ */
+
+  /* Neutrals: cool grey (Apple-style system greys) */
+  --gray-950: #161618;
+  --gray-925: #1c1c1e;
+  --gray-900: #252527;
+  --gray-875: #2e2e31;
+  --gray-850: #323236;
+  --gray-800: #3a3a3c;
+  --gray-650: #636366;
+  --gray-600: #6e6e73;
+  --gray-500: #7c7c81;        /* [CM] subtle: icons, lines, control edges (>= 3:1 on every surface) */
+  --gray-400: #9a9aa1;        /* [CM] nudged from captured #98989f: muted text passes 4.5:1 on fill */
+  --gray-50: #f5f5f7;
+  --white: #ffffff;
+  --black: #000000;
+
+  /* Neutrals with alpha (name = base hue/lightness + alpha %) */
+  --gray-905-a82: #242426d1;  /* opaque glass (sheets, popovers, tooltips) */
+  --gray-880-a42: #2c2c2e6b;  /* translucent glass (floating controls) */
+  --gray-700-a65: #545458a6;  /* segmented-control divider */
+  --gray-550-a24: #7676803d;  /* segmented-control track */
+  --white-a12: #ffffff1f;     /* glass edge highlight */
+  --black-a58: #00000094;     /* modal scrim */
+  --black-a55: #0000008c;     /* large float shadow (Source B) */
+  --black-a40: #00000066;
+  --black-a30: #0000004d;
+  --black-a16: #00000029;
+  --black-a15: #00000026;
+  --black-a12: #0000001f;
+  --black-a04: #0000000a;
+
+  /* Sage: desaturated grey-green (default accent family) */
+  --sage-250: #9bc1a8;        /* [CM] accent hover (OKLCH L +0.04) */
+  --sage-300: #8fb49c;
+  --sage-700: #5d7164;        /* [CM] heat steps: OKLCH ramp from --gray-900 towards --sage-300 */
+  --sage-800: #4e5d53;        /* [CM] */
+  --sage-850: #404a43;        /* [CM] */
+  --sage-900: #313733;        /* [CM] */
+  --sage-950: #1e2a22;
+
+  /* Green: saturated (status: positive) */
+  --green-300: #79c294;
+
+  /* Amber (status: caution) */
+  --amber-300: #d3b268;
+
+  /* Red (status: critical) */
+  --red-300: #e0837c;
+  --red-950: #2e1c1a;         /* danger tint (Source B) */
+
+  /* Rose: the sites' alternate accent (a user setting). No role maps to it */
+  --rose-300: #c99aa2;
+  --rose-950: #2c1f22;
+
+  /* ------------------------------------------------------------------ */
+  /* Layer 2: role tokens: colour                                       */
+  /* ------------------------------------------------------------------ */
+
+  /* Background layers, darkest to lightest */
+  --color-bg: var(--gray-950);                 /* page */
+  --color-surface: var(--gray-925);            /* sidebar, notices, inset detail rows */
+  --color-surface-raised: var(--gray-900);     /* cards, grouped lists, tiles */
+  --color-fill: var(--gray-850);               /* control fill: text fields, quiet buttons, tracks */
+  --color-surface-glass: var(--gray-880-a42);  /* floating controls (use with --backdrop-glass) */
+  --color-surface-glass-strong: var(--gray-905-a82); /* sheets, menus, popovers, tooltips */
+  --color-glass-edge: var(--white-a12);
+  --color-scrim: var(--black-a58);
+
+  /* Text */
+  --color-text: var(--gray-50);
+  --color-text-muted: var(--gray-400);
+  --color-subtle: var(--gray-500);             /* [CM] NOT for text: icons, chevrons, hour lines (>= 3:1) */
+  --color-text-inverse: var(--gray-950);       /* text on --color-selected */
+  --color-placeholder: var(--gray-400);        /* [CM] input placeholders (muted) */
+  --color-selection: var(--sage-950);          /* [CM] ::selection background; text keeps --color-text */
+
+  /* Accent */
+  --color-accent: var(--sage-300);
+  --color-accent-contrast: var(--gray-950);    /* text/icons on accent fills */
+  --color-accent-tint: var(--sage-950);        /* accent-tinted backgrounds */
+  --color-accent-hover: var(--sage-250);       /* [CM] hover on accent-filled buttons */
+
+  /* Borders and dividers */
+  --color-border: var(--gray-800);             /* hairlines, outlines, section rules */
+  --color-border-subtle: var(--gray-875);      /* dividers between rows inside a card */
+  --color-border-control: var(--gray-500);     /* [CM] edge of controls whose edge is their only boundary */
+
+  /* Focus */
+  --color-focus: var(--sage-300);
+
+  /* Status */
+  --color-success: var(--green-300);
+  --color-warning: var(--amber-300);
+  --color-danger: var(--red-300);
+  --color-warning-tint: color-mix(in srgb, var(--amber-300) 12%, var(--gray-925));
+  --color-danger-tint: var(--red-950);
+
+  /* Status, generic (Source A uses these for item states) */
+  --color-status-good: var(--green-300);       /* positive change */
+  --color-status-warn: var(--amber-300);       /* late, tardy, simulated */
+  --color-status-poor: var(--red-300);         /* missing, absence, negative change */
+  --color-status-neutral: var(--gray-600);     /* no change (not used by CabbageMeet; fails 4.5:1 as text) */
+
+  /* Interaction */
+  --color-hover: var(--gray-850);              /* hover and pressed both use the fill colour */
+  --color-pressed: var(--gray-850);
+  --color-row-hover: color-mix(in srgb, var(--gray-850) 55%, transparent); /* dense table rows */
+  --color-selected: var(--gray-50);            /* pressed filter chip, selected calendar day */
+  --color-selected-accent: var(--sage-300);    /* active menu item (text: --color-accent-contrast) */
+  --color-progress-track: var(--gray-850);     /* ring and bar tracks */
+  --color-progress-fill: var(--sage-300);
+
+  /* [CM] Heatmap: share of the responses so far that are free at a slot.
+     0 = none, 1-4 = bands 1-24% / 25-49% / 50-74% / 75-99%, 5 = everyone.
+     Levels 1-4 stay dark; everyone-free jumps to the full accent. */
+  --color-heat-0: var(--gray-900);
+  --color-heat-1: var(--sage-900);
+  --color-heat-2: var(--sage-850);
+  --color-heat-3: var(--sage-800);
+  --color-heat-4: var(--sage-700);
+  --color-heat-5: var(--sage-300);
+
+  /* [CM] Slot states (combined entry grid, read-only heatmaps, Results) */
+  --color-slot-mark: var(--gray-50);           /* your selection ring on heat 0-4 */
+  --color-slot-mark-on-full: var(--gray-950);  /* your selection ring on heat 5 */
+  --color-slot-hover: color-mix(in srgb, var(--gray-50) 12%, transparent); /* overlay, mouse only */
+  --color-range-outline: var(--gray-50);       /* Results: slots of the highlighted time range */
+
+  /* Controls */
+  --color-switch-off: var(--gray-800);
+  --color-switch-on: var(--sage-300);
+  --color-switch-knob: var(--white);
+  --color-segmented-track: var(--gray-550-a24);
+  --color-segmented-thumb: var(--gray-650);
+  --color-segmented-divider: var(--gray-700-a65);
+
+  /* ------------------------------------------------------------------ */
+  /* Layer 2: typography                                                */
+  /* ------------------------------------------------------------------ */
+
+  /* System stacks only; no web fonts are loaded. See README "Fonts". */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", system-ui,
+    "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro", system-ui,
+    "Segoe UI Variable Display", "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-rounded: ui-rounded, "SF Pro Rounded", var(--font-sans); /* defined by source; use not confirmed */
+  /* No monospace font is used by either site. */
+
+  /* Size */
+  --text-2xs: 11px;      /* caps labels, weekday headers */
+  --text-xs: 12px;       /* meta, captions, table headers, footnotes */
+  --text-sm: 13px;       /* segmented controls, field labels, chips, badges */
+  --text-md: 14px;       /* table cells, menu items, secondary body */
+  --text-base: 15px;     /* body */
+  --text-lg: 17px;       /* item titles, inputs, dialog titles */
+  --text-xl: 20px;       /* section headings */
+  --text-2xl: 24px;      /* dialog/feature titles */
+  --text-3xl: 34px;      /* large page title (30px below 900px) */
+  --text-3xl-compact: 30px;
+  --text-numeric-display: clamp(20px, 15cqi, 40px); /* big stat numbers in tiles */
+
+  /* Line height */
+  --leading-none: 1;
+  --leading-tight: 1.2;
+  --leading-heading: 1.25;
+  --leading-snug: 1.3;
+  --leading-caption: 1.35;
+  --leading-normal: 1.4;
+  --leading-relaxed: 1.45;
+
+  /* Weight */
+  --weight-light: 300;     /* large numeric display */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* Letter spacing */
+  --tracking-title: -0.026em;   /* 17px item titles */
+  --tracking-numeric: -0.02em;  /* large numbers */
+  --tracking-body: -0.016em;    /* body text */
+  --tracking-none: 0;           /* 12px meta */
+  --tracking-display: 0.012em;  /* large page title */
+  --tracking-section: 0.019em;  /* section headings */
+  --tracking-caps: 0.04em;      /* uppercase group headers */
+  --tracking-caps-wide: 0.05em; /* uppercase pills/eyebrows */
+
+  --numeric: tabular-nums;      /* font-variant-numeric for scores, times, dates */
+
+  /* ------------------------------------------------------------------ */
+  /* Layer 2: space, shape, depth                                       */
+  /* ------------------------------------------------------------------ */
+
+  /* Space: 4px unit with 2px half-steps (--space-N = N x 4px) */
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-2-5: 10px;
+  --space-3: 12px;
+  --space-3-5: 14px;
+  --space-4: 16px;
+  --space-4-5: 18px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  --gutter: 16px;          /* page side padding at >= 900px */
+  --gutter-compact: 20px;  /* page side padding below 900px */
+
+  /* Radius */
+  --radius-xs: 8px;        /* small inputs, menu items */
+  --radius-sm: 10px;       /* nav items, calendar day cells */
+  --radius-md: 12px;       /* text fields */
+  --radius-lg: 16px;       /* cards, grouped lists, popovers */
+  --radius-xl: 22px;       /* alert dialog */
+  --radius-2xl: 28px;      /* sheets / modal dialogs */
+  --radius-full: 999px;    /* pills, buttons, segmented controls, switches */
+
+  /* Borders and focus */
+  --border-width: 0.5px;          /* hairline used for every divider and outline */
+  --border-width-strong: 1.5px;   /* outlined status markers, radio outlines */
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;       /* Source B; Source A draws the ring flush */
+  --border-width-control: 1px;    /* [CM] with --color-border-control (a 0.5px edge is too faint at 3:1) */
+
+  /* Shadows (dark). Cards have no shadow in dark mode */
+  --shadow-card: none;
+  --shadow-sm: 0 3px 8px var(--black-a15), 0 1px 1px var(--black-a16);   /* switch knob */
+  --shadow-thumb: 0 3px 8px var(--black-a12), 0 3px 1px var(--black-a04), 0 0 0 0.5px var(--black-a04); /* segmented thumb */
+  --shadow-md: 0 8px 32px var(--black-a40), 0 1px 2px var(--black-a30);  /* glass: floating controls, menus */
+  --shadow-lg: 0 16px 48px var(--black-a55), 0 2px 8px var(--black-a30); /* sheets/dialogs (Source B) */
+  --shadow-glass-edge: inset 0 1px 0 var(--white-a12), inset 0 0 0 0.5px var(--white-a12);
+  --shadow-focus: 0 0 0 2px var(--sage-300);
+  --shadow-focus-slot: 0 0 0 2px var(--gray-950), 0 0 0 4px var(--sage-300); /* [CM] gap keeps it visible on any heat level */
+
+  /* Backdrop blur */
+  --backdrop-glass: saturate(140%) blur(12px);  /* floating glass controls */
+  --backdrop-bar: blur(20px) saturate(180%);    /* sticky top bar once scrolled */
+  --backdrop-sidebar: blur(20px);
+
+  --opacity-disabled: 0.45;       /* also [CM] disabled calendar dates */
+
+  /* [CM] Slots */
+  --radius-slot: 4px;
+  --slot-mark-width: 2px;         /* inset ring: box-shadow inset 0 0 0 2px <mark colour> */
+  --slot-dim-opacity: 0.4;        /* Results: slots outside the highlighted time range */
+
+  /* [CM] Motion (the sites define none). One global prefers-reduced-motion rule
+     turns these to 0ms. */
+  --motion-fast: 120ms;           /* hover, press, small state changes */
+  --motion-base: 200ms;           /* toasts, popovers, list items */
+  --motion-slow: 320ms;           /* screen changes (View Transitions) */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Layout */
+  --layout-max-width: 760px;
+  --layout-max-width-wide: 1180px;
+  --sidebar-width: 248px;
+  --sheet-max-width: 560px;
+
+  /* Breakpoints: for reference only (custom properties don't work inside @media).
+     Mobile-first min-width queries: 760px, 900px (sidebar appears), 1100px, 1200px. */
+  --bp-sm: 760px;
+  --bp-md: 900px;
+  --bp-lg: 1100px;
+  --bp-xl: 1200px;
+}
