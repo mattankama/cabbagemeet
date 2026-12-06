@@ -146,8 +146,8 @@
   --color-heat-5: var(--sage-300);
 
   /* [CM] Slot states (combined entry grid, read-only heatmaps, Results) */
-  --color-slot-mark: var(--gray-50);           /* your selection ring on heat 0-4 */
-  --color-slot-mark-on-full: var(--gray-950);  /* your selection ring on heat 5 */
+  --color-slot-mark: var(--gray-50);           /* your selection ring, on every heat level */
+  --color-slot-mark-line: var(--gray-950);     /* 1px line just inside your ring on heat 5 (ADR-0009) */
   --color-slot-hover: color-mix(in srgb, var(--gray-50) 12%, transparent); /* overlay, mouse only */
   --color-range-outline: var(--gray-50);       /* Results: slots of the highlighted time range */
 
@@ -272,6 +272,7 @@
   /* [CM] Slots */
   --radius-slot: 4px;
   --slot-mark-width: 2px;         /* inset ring: box-shadow inset 0 0 0 2px <mark colour> */
+  --slot-mark-line-width: 1px;    /* heat 5 only: a second inset shadow, 2px + 1px, in the line colour */
   --slot-dim-opacity: 0.4;        /* Results: slots outside the highlighted time range */
 
   /* [CM] Motion (the sites define none). One global prefers-reduced-motion rule

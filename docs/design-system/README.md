@@ -293,23 +293,23 @@ A slot's level is the **share of the responses so far** that are free at it (on 
 
 | Token | Value | Band | Your selection ring | Ring contrast |
 |---|---|---|---|---|
-| `--color-heat-0` | `var(--gray-900)` `#252527` | nobody free | light | 14.05 |
-| `--color-heat-1` | `var(--sage-900)` `#313733` | 1–24% | light | 11.18 |
-| `--color-heat-2` | `var(--sage-850)` `#404a43` | 25–49% | light | 8.46 |
-| `--color-heat-3` | `var(--sage-800)` `#4e5d53` | 50–74% | light | 6.40 |
-| `--color-heat-4` | `var(--sage-700)` `#5d7164` | 75–99% | light | 4.81 |
-| `--color-heat-5` | `var(--sage-300)` `#8fb49c` | everyone free | dark | 7.90 |
+| `--color-heat-0` | `var(--gray-900)` `#252527` | nobody free | white | 14.05 |
+| `--color-heat-1` | `var(--sage-900)` `#313733` | 1–24% | white | 11.18 |
+| `--color-heat-2` | `var(--sage-850)` `#404a43` | 25–49% | white | 8.46 |
+| `--color-heat-3` | `var(--sage-800)` `#4e5d53` | 50–74% | white | 6.40 |
+| `--color-heat-4` | `var(--sage-700)` `#5d7164` | 75–99% | white | 4.81 |
+| `--color-heat-5` | `var(--sage-300)` `#8fb49c` | everyone free | white, with a 1px dark line inside it | 2.10 for white alone; 16.60 white against the line, 7.90 the line against the fill |
 
 Levels 1–4 are steps of an OKLCH ramp from `--gray-900` towards the accent (t = 0.14, 0.28, 0.42, 0.56) and stay dark. Everyone-free jumps to the full accent, so the slots that work for everyone stand out. The rejected alternative used even steps, which separate the partial levels better but leave everyone-free only one step above 75–99%. The heatmap never relies on colour alone: each slot's count is in its accessible name, and the read-only heatmaps show "4 of 6 free · can't: Ana, Ben" on hover or tap.
 
 ### Slot states
 
-The entry screen shows **one combined grid**: each slot's fill is the heat level, and your own selection is drawn on top of it. Whether that stays legible is checked in the step-4 prototype; the fallback is separate "You" and "Group" grids.
+The entry screen shows **one combined grid**: each slot's fill is the heat level, and your own selection is a white ring drawn on top of it. The step-4 prototype confirmed on a real iPhone that the ring reads on every level, so the fallback (separate "You" and "Group" grids) isn't needed ([ADR-0009](../adr/0009-availability-grid-touch-and-drag.md)). The ring is white on every level so your selection always looks the same. On heat 5, white alone is 2.10:1 against the fill, so a 1px dark line sits just inside the ring there.
 
 | State | Look | Tokens |
 |---|---|---|
 | Unselected | Heat fill only | `--color-heat-*`, `--radius-slot` (4px) |
-| Selected (yours) | 2px inset ring, light on heat 0–4, dark on heat 5 | `--slot-mark-width`, `--color-slot-mark`, `--color-slot-mark-on-full` |
+| Selected (yours) | 2px white inset ring on every heat level; on heat 5, a 1px dark line just inside it | `--slot-mark-width`, `--color-slot-mark`, `--slot-mark-line-width`, `--color-slot-mark-line` |
 | Keyboard focus | Accent ring outside a 2px page-colour gap, so it reads next to any heat level | `--shadow-focus-slot` |
 | Hover (mouse only) | 12% light overlay, plus the tooltip with the count | `--color-slot-hover` |
 | Results: highlighted time range | Hovering or focusing a ranked time range outlines its slots (2px, 1px offset) and dims all other slots | `--color-range-outline`, `--slot-dim-opacity` (0.4) |

@@ -18,6 +18,7 @@ The ADRs in `docs/adr/` are binding. Before working in an area, read its ADR:
 - **Module layout**: ADR-0003. `event`, `event-link`, `results`, `availability-grid` and `month-calendar` are framework-free and import nothing from `screens/` or `app/`. Screens are thin, with one `render`/`dispose` contract each.
 - **Styling and tokens**: ADR-0005 and `docs/design-system/README.md`. Plain CSS in cascade layers, dark-only. Components read role tokens only, never the hue-named palette (`--gray-900`, `--sage-300`). `[CM]` marks values decided for CabbageMeet; the rest are captured as-is. `tokens.css` has one home at a time: it moves to `src/styles/` when code starts (ADR-0003).
 - **Components and motion**: ADR-0006. Native HTML first, in-house for the rest; CSS transitions and View Transitions driven by motion tokens.
+- **Availability grid touch and drag**: ADR-0009. The slots own touch (`touch-action: none` on slots only), dates page five at a time with a finger-following header swipe when they don't fit at 44 px, drags paint rectangles, and one combined grid shows your selection as a white ring on every heat level.
 - **Tests**: ADR-0007. Which layer (Vitest, Vitest Browser Mode, Playwright, Claude Code's iOS Simulator, the real-phone checklist) covers what. A UI change is done once it has been checked in iOS Safari through the iOS Simulator pane in Claude Code Desktop. In a session without the pane, such as the CLI, report that check as still owed.
 - **Deploy**: ADR-0008. GitHub Pages under `/cabbagemeet/`, deployed by Actions once every test passes.
 
