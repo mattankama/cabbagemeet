@@ -1,0 +1,154 @@
+/*
+ * The availability grid (ADR-0009, ADR-0010). It reads role tokens only (ADR-0005);
+ * the custom properties it sets itself start with --ag-.
+ */
+@layer components {
+  .availability-grid {
+    position: relative; /* the tooltip's containing block */
+    --ag-gutter-width: 44px; /* fits "12 PM" and "00:00" */
+    --ag-slot-pitch: 24px; /* the full slot is the target; the 2px gap is drawn inside it */
+
+    /*
+     * Date columns share the width equally and stop at --grid-column-max-width; a grid
+     * narrower than its container sits at the left (ADR-0010). --ag-dates is the
+     * number of dates, set by the script.
+     */
+    max-width: calc(var(--ag-gutter-width) + var(--ag-dates) * var(--grid-column-max-width));
+
+    /* A long press shows a tooltip, not a text selection or a callout. */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  /*
+   * Read-only slots don't paint, so they don't own touch (ADR-0010): a vertical pan
+   * anywhere scrolls the page, and pinch-zoom works everywhere it's supported.
+   */
+  .availability-grid[data-mode="read-only"] {
+    touch-action: pan-y;
+  }
+  @supports (touch-action: pan-y pinch-zoom) {
+    .availability-grid[data-mode="read-only"] {
+      touch-action: pan-y pinch-zoom;
+    }
+  }
+
+  .availability-grid__row {
+    display: grid;
+    grid-template-columns: var(--ag-gutter-width) repeat(var(--ag-dates), minmax(0, 1fr));
+  }
+
+  /* The date header stays at the top of the page while the slots scroll under it. */
+  .availability-grid__head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: var(--color-bg);
+    border-block-end: var(--border-width) solid var(--color-border);
+  }
+
+  .availability-grid__date {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-block: var(--space-1-5);
+    overflow: hidden;
+    line-height: var(--leading-tight);
+    white-space: nowrap;
+  }
+
+  .availability-grid__weekday {
+    font-size: var(--text-2xs);
+    color: var(--color-text-muted);
+  }
+
+  .availability-grid__day {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: var(--numeric);
+  }
+
+  /* The time gutter: each hour's label sits on its first slot's row. */
+  .availability-grid__time {
+    padding-inline-end: var(--space-1-5);
+    font-size: var(--text-2xs);
+    line-height: var(--ag-slot-pitch);
+    text-align: end;
+    white-space: nowrap;
+    color: var(--color-text-muted);
+    font-variant-numeric: var(--numeric);
+  }
+
+  /*
+   * One slot: the whole 24px pitch. A 1px transparent border on every side draws the
+   * 2px gap between tiles, so the tile is 22px tall.
+   */
+  .availability-grid__slot {
+    height: var(--ag-slot-pitch);
+    border: 1px solid transparent;
+    border-radius: calc(var(--radius-slot) + 1px);
+    background-clip: padding-box;
+    background-color: var(--ag-heat);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /*
+   * Keyboard focus: the accent ring outside a page-colour gap, drawn over the
+   * neighbouring slots so it reads next to any heat level (and under the sticky header).
+   */
+  .availability-grid__slot:focus {
+    outline: none;
+  }
+  .availability-grid__slot:focus-visible {
+    position: relative;
+    z-index: 1;
+    box-shadow: var(--shadow-focus-slot);
+  }
+
+  /* Mouse hover lightens the slot (its tooltip shows the count). */
+  @media (hover: hover) {
+    .availability-grid__slot:hover {
+      background-image: linear-gradient(var(--color-slot-hover), var(--color-slot-hover));
+    }
+  }
+
+  .availability-grid__slot[data-heat="0"] {
+    --ag-heat: var(--color-heat-0);
+  }
+  .availability-grid__slot[data-heat="1"] {
+    --ag-heat: var(--color-heat-1);
+  }
+  .availability-grid__slot[data-heat="2"] {
+    --ag-heat: var(--color-heat-2);
+  }
+  .availability-grid__slot[data-heat="3"] {
+    --ag-heat: var(--color-heat-3);
+  }
+  .availability-grid__slot[data-heat="4"] {
+    --ag-heat: var(--color-heat-4);
+  }
+  .availability-grid__slot[data-heat="5"] {
+    --ag-heat: var(--color-heat-5);
+  }
+
+  /* The tooltip: opaque glass, above the slot, never in the way of the pointer. */
+  .availability-grid__tooltip {
+    position: absolute;
+    z-index: 3;
+    max-width: min(320px, calc(100vw - var(--space-3)));
+    padding: var(--space-1-5) var(--space-2-5);
+    border-radius: var(--radius-xs);
+    background-color: var(--color-surface-glass-strong);
+    box-shadow: var(--shadow-md), var(--shadow-glass-edge);
+    color: var(--color-text);
+    font-size: var(--text-xs);
+    line-height: var(--leading-caption);
+    font-variant-numeric: var(--numeric);
+    pointer-events: none;
+    width: max-content;
+  }
+  .availability-grid__tooltip[hidden] {
+    display: none;
+  }
+}
