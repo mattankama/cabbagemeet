@@ -13,6 +13,18 @@ export const TITLE_MAX_BYTES = 80;
 /** The most UTF-8 bytes a participant's name may take, once trimmed. */
 export const NAME_MAX_BYTES = 32;
 
+/** The fewest participants on a roster: the host and at least one other. */
+export const MIN_PARTICIPANTS = 2;
+
+/** The most participants on a roster, the host included. */
+export const MAX_PARTICIPANTS = 20;
+
+/** The most dates an event may offer. */
+export const MAX_DATES = 14;
+
+/** The time window the create-event form starts with: 9:00 to 17:00. */
+export const DEFAULT_TIME_WINDOW: TimeWindow = { start: 9, end: 17 };
+
 /** A calendar date in the host's calendar, as `YYYY-MM-DD`. */
 export type IsoDate = string;
 
@@ -66,13 +78,19 @@ export interface EventDraft {
 /** Something wrong with one field of an event, for the form to show next to that field. */
 export type EventProblem =
   | { readonly field: 'title'; readonly kind: 'blank' | 'too-long' }
+  | { readonly field: 'dates'; readonly kind: 'none' | 'too-many' | 'past' }
+  | {
+      readonly field: 'time-window';
+      readonly kind: 'not-whole-hours' | 'outside-the-day' | 'end-not-after-start';
+    }
   /** `index` is the name's place on the roster: 0 is the host's name. */
   | {
       readonly field: 'name';
       readonly index: number;
       /** A duplicate is reported against every copy after the first. */
       readonly kind: 'blank' | 'too-long' | 'duplicate';
-    };
+    }
+  | { readonly field: 'roster'; readonly kind: 'too-few' | 'too-many' };
 
 export type CreateEventResult =
   | { readonly ok: true; readonly event: EventValue }
@@ -83,15 +101,14 @@ export type CreateEventResult =
  * or returns every problem with it. `today` is the host's local date.
  */
 export function createEvent(draft: EventDraft, today: IsoDate): CreateEventResult {
-  void today;
   const event: EventValue = {
     title: draft.title.trim(),
     timeZone: draft.timeZone,
-    dates: [...draft.dates].sort(),
+    dates: [...new Set(draft.dates)].sort(),
     timeWindow: draft.timeWindow,
     participants: draft.names.map((name) => ({ name: name.trim(), response: null })),
   };
-  const problems = findProblems(event);
+  const problems = findProblems(event, today);
   return problems.length === 0 ? { ok: true, event } : { ok: false, problems };
 }
 
@@ -100,11 +117,25 @@ function nameKey(name: string): string {
   return name.trim().normalize('NFC').toLowerCase();
 }
 
-function findProblems(event: EventValue): EventProblem[] {
+function findProblems(event: EventValue, today: IsoDate): EventProblem[] {
   const problems: EventProblem[] = [];
   if (event.title.trim() === '') problems.push({ field: 'title', kind: 'blank' });
   else if (utf8Length(event.title) > TITLE_MAX_BYTES) {
     problems.push({ field: 'title', kind: 'too-long' });
+  }
+  // ISO dates compare as strings in date order.
+  if (event.dates.length === 0) problems.push({ field: 'dates', kind: 'none' });
+  else if (event.dates.length > MAX_DATES) problems.push({ field: 'dates', kind: 'too-many' });
+  else if (event.dates.some((date) => date < today)) {
+    problems.push({ field: 'dates', kind: 'past' });
+  }
+  const { start, end } = event.timeWindow;
+  if (!Number.isInteger(start) || !Number.isInteger(end)) {
+    problems.push({ field: 'time-window', kind: 'not-whole-hours' });
+  } else if (start < 0 || end > 24) {
+    problems.push({ field: 'time-window', kind: 'outside-the-day' });
+  } else if (end <= start) {
+    problems.push({ field: 'time-window', kind: 'end-not-after-start' });
   }
   const namesSeen = new Set<string>();
   event.participants.forEach(({ name }, index) => {
@@ -117,5 +148,10 @@ function findProblems(event: EventValue): EventProblem[] {
     }
     namesSeen.add(nameKey(trimmed));
   });
+  if (event.participants.length < MIN_PARTICIPANTS) {
+    problems.push({ field: 'roster', kind: 'too-few' });
+  } else if (event.participants.length > MAX_PARTICIPANTS) {
+    problems.push({ field: 'roster', kind: 'too-many' });
+  }
   return problems;
 }

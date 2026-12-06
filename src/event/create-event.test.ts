@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { createEvent, type EventDraft } from './event';
+import { createEvent, DEFAULT_TIME_WINDOW, type EventDraft } from './event';
 
 const today = '2026-12-06';
 
@@ -31,6 +31,30 @@ describe('creating an event', () => {
           { name: 'Ben', response: null },
         ],
       },
+    });
+  });
+
+  test('a draft with every field wrong gets every problem at once, in the form’s order', () => {
+    const result = createEvent(
+      {
+        title: ' ',
+        timeZone: 'Europe/London',
+        dates: [],
+        timeWindow: { start: 17, end: 9 },
+        names: [''],
+      },
+      today,
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      problems: [
+        { field: 'title', kind: 'blank' },
+        { field: 'dates', kind: 'none' },
+        { field: 'time-window', kind: 'end-not-after-start' },
+        { field: 'name', index: 0, kind: 'blank' },
+        { field: 'roster', kind: 'too-few' },
+      ],
     });
   });
 });
@@ -132,6 +156,123 @@ describe('the names', () => {
         { field: 'name', index: 1, kind: 'blank' },
         { field: 'name', index: 2, kind: 'blank' },
       ],
+    });
+  });
+});
+
+describe('the dates', () => {
+  /** `count` consecutive dates from 2026-12-07 on. */
+  const dates = (count: number) =>
+    Array.from({ length: count }, (_, i) => `2026-12-${String(7 + i).padStart(2, '0')}`);
+
+  test('need at least one date', () => {
+    expect(createEvent({ ...draft, dates: [] }, today)).toEqual({
+      ok: false,
+      problems: [{ field: 'dates', kind: 'none' }],
+    });
+  });
+
+  test('take 1 to 14 dates', () => {
+    expect(createEvent({ ...draft, dates: dates(1) }, today).ok).toBe(true);
+    expect(createEvent({ ...draft, dates: dates(14) }, today).ok).toBe(true);
+  });
+
+  test('take no more than 14 dates', () => {
+    expect(createEvent({ ...draft, dates: dates(15) }, today)).toEqual({
+      ok: false,
+      problems: [{ field: 'dates', kind: 'too-many' }],
+    });
+  });
+
+  test('may start today, in the host’s calendar', () => {
+    expect(createEvent({ ...draft, dates: ['2026-12-06'] }, today).ok).toBe(true);
+  });
+
+  test.each([
+    ['yesterday', ['2026-12-05', '2026-12-08']],
+    ['last year', ['2025-12-31']],
+  ])('can’t be in the past (%s)', (_, pastDates) => {
+    expect(createEvent({ ...draft, dates: pastDates }, today)).toEqual({
+      ok: false,
+      problems: [{ field: 'dates', kind: 'past' }],
+    });
+  });
+
+  test('are a set: the same date picked twice counts once', () => {
+    const result = createEvent(
+      { ...draft, dates: ['2026-12-09', '2026-12-08', '2026-12-09'] },
+      today,
+    );
+    expect(result.ok && result.event.dates).toEqual(['2026-12-08', '2026-12-09']);
+  });
+});
+
+describe('the time window', () => {
+  test('defaults to 9:00–17:00, which is valid', () => {
+    expect(DEFAULT_TIME_WINDOW).toEqual({ start: 9, end: 17 });
+    expect(createEvent({ ...draft, timeWindow: DEFAULT_TIME_WINDOW }, today).ok).toBe(true);
+  });
+
+  test.each([
+    [0, 24],
+    [23, 24],
+    [0, 1],
+  ])('may run from %i:00 to %i:00, ending as late as midnight', (start, end) => {
+    expect(createEvent({ ...draft, timeWindow: { start, end } }, today).ok).toBe(true);
+  });
+
+  test.each([
+    ['ends when it starts', 9, 9],
+    ['ends before it starts', 17, 9],
+    ['runs overnight', 22, 2],
+  ])('is a problem when it %s', (_, start, end) => {
+    expect(createEvent({ ...draft, timeWindow: { start, end } }, today)).toEqual({
+      ok: false,
+      problems: [{ field: 'time-window', kind: 'end-not-after-start' }],
+    });
+  });
+
+  test.each([
+    [9.5, 17],
+    [9, 16.5],
+  ])('is in whole hours (%d to %d is not)', (start, end) => {
+    expect(createEvent({ ...draft, timeWindow: { start, end } }, today)).toEqual({
+      ok: false,
+      problems: [{ field: 'time-window', kind: 'not-whole-hours' }],
+    });
+  });
+
+  test.each([
+    [-1, 17],
+    [9, 25],
+  ])('stays within one day (%i to %i does not)', (start, end) => {
+    expect(createEvent({ ...draft, timeWindow: { start, end } }, today)).toEqual({
+      ok: false,
+      problems: [{ field: 'time-window', kind: 'outside-the-day' }],
+    });
+  });
+});
+
+describe('the roster', () => {
+  /** `count` distinct names, the host's first. */
+  const names = (count: number) => Array.from({ length: count }, (_, i) => `Person ${i + 1}`);
+
+  test('needs at least one other participant besides the host', () => {
+    expect(createEvent({ ...draft, names: ['Ana'] }, today)).toEqual({
+      ok: false,
+      problems: [{ field: 'roster', kind: 'too-few' }],
+    });
+  });
+
+  test('takes 2 to 20 participants', () => {
+    expect(createEvent({ ...draft, names: names(2) }, today).ok).toBe(true);
+    expect(createEvent({ ...draft, names: names(20) }, today).ok).toBe(true);
+  });
+
+  test('takes no more than 20 participants', () => {
+    expect(createEvent({ ...draft, names: names(21) }, today)).toEqual({
+      ok: false,
+      problems: [{ field: 'roster', kind: 'too-many' }],
     });
   });
 });
