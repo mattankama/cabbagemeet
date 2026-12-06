@@ -1,7 +1,19 @@
+import type { SlotIndex } from '../event/event';
+
 /** A slot's place in the grid: its date (the column) and its slot within the time window (the row). */
 export interface Place {
   date: number;
   slot: number;
+}
+
+/** The place of a slot, from its `SlotIndex` (`date * slotsPerDate + slot`). */
+export function placeOf(index: SlotIndex, slotsPerDate: number): Place {
+  return { date: Math.floor(index / slotsPerDate), slot: index % slotsPerDate };
+}
+
+/** The `SlotIndex` of the slot at a place. */
+export function slotIndexAt(place: Place, slotsPerDate: number): SlotIndex {
+  return place.date * slotsPerDate + place.slot;
 }
 
 /**

@@ -1,11 +1,19 @@
 /**
  * The availability grid (ADR-0009, ADR-0010): the event's slots as one grid, a column
- * per date and a row per time, each slot filled with its heat level. Framework-free
- * (ADR-0003): it imports nothing from `screens/` or `app/`.
+ * per date and a row per time, each slot filled with its heat level. In entry mode you
+ * paint your selection on it, shown as a ring over the heat. Framework-free (ADR-0003):
+ * it imports nothing from `screens/` or `app/`.
  */
-import { type HeatLevel, type IsoDate, slotsPerDate, type TimeWindow } from '../event/event';
+import {
+  type HeatLevel,
+  type IsoDate,
+  type SlotIndex,
+  slotsPerDate,
+  type TimeWindow,
+} from '../event/event';
 import { buildGridDom, showSlot } from './grid-dom';
-import { gridKeyTarget, type Place } from './grid-keys';
+import { gridKeyTarget, placeOf, slotIndexAt } from './grid-keys';
+import { attachPainting } from './painting';
 import { createRovingFocus } from './roving-focus';
 import { createTooltip } from './tooltip';
 import './availability-grid.css';
@@ -22,20 +30,40 @@ export interface GridSlot {
   tooltip: string;
 }
 
-export interface AvailabilityGridInput {
+interface GridInputBase {
   /** The grid's accessible name. */
   label: string;
   /** The event's dates, in date order. */
   dates: readonly IsoDate[];
   timeWindow: TimeWindow;
-  /** `read-only` for the heatmaps on the event page and Results. */
-  mode: 'read-only';
-  /** One per slot, indexed by the event's `SlotIndex`: `date * slotsPerDate + slot`. */
+  /**
+   * One per slot, indexed by the event's `SlotIndex`: `date * slotsPerDate + slot`. On
+   * the entry grid, the heat counts the other participants' responses.
+   */
   slots: readonly GridSlot[];
 }
 
-/** What can change on a mounted grid. Its dates, time window and mode are fixed. */
-export type AvailabilityGridUpdate = Partial<Pick<AvailabilityGridInput, 'label' | 'slots'>>;
+/** A heatmap on the event page or Results: nothing to paint. */
+export interface ReadOnlyGridInput extends GridInputBase {
+  mode: 'read-only';
+}
+
+/** The entry grid: you paint the slots when you're free over the others' heatmap. */
+export interface EntryGridInput extends GridInputBase {
+  mode: 'entry';
+  /** Your selection when the grid mounts: the slots you're free. */
+  selection: ReadonlySet<SlotIndex>;
+  /** Called with your whole selection after each change. */
+  onSelectionChange(selection: ReadonlySet<SlotIndex>): void;
+}
+
+export type AvailabilityGridInput = ReadOnlyGridInput | EntryGridInput;
+
+/**
+ * What can change on a mounted grid. Its dates, time window and mode are fixed, and on
+ * the entry grid your selection changes only by painting.
+ */
+export type AvailabilityGridUpdate = Partial<Pick<GridInputBase, 'label' | 'slots'>>;
 
 /** A mounted grid. */
 export interface AvailabilityGrid {
@@ -57,17 +85,18 @@ export function mountAvailabilityGrid(
 ): AvailabilityGrid {
   const input = { ...initial };
   const perDate = slotsPerDate(input.timeWindow);
-  const placeOf = (index: number): Place => ({
-    date: Math.floor(index / perDate),
-    slot: index % perDate,
-  });
-  const indexOf = (place: Place) => place.date * perDate + place.slot;
 
   const dom = buildGridDom(input);
   const slotIndex = new Map<EventTarget, number>(dom.slots.map((cell, index) => [cell, index]));
   /** The index of the slot an event happened on, if any. */
   const slotOf = (target: EventTarget | null) => (target ? slotIndex.get(target) : undefined);
   container.append(dom.root);
+
+  /**
+   * The dates on screen. A drag stays on them, and so does a keyboard rectangle. Every
+   * date shows for now; paging (#13) narrows this to the page.
+   */
+  const shownDates = () => ({ first: 0, count: input.dates.length });
 
   const listening = new AbortController();
   const on = <K extends keyof HTMLElementEventMap>(
@@ -89,12 +118,27 @@ export function mountAvailabilityGrid(
     cellAt: (index) => dom.slots[index] as HTMLElement,
     positionOf: slotOf,
     keyTarget: (from, event) => {
-      const target = gridKeyTarget(placeOf(from), event, input.dates.length, perDate);
-      return target && indexOf(target);
+      const target = gridKeyTarget(placeOf(from, perDate), event, input.dates.length, perDate);
+      return target && slotIndexAt(target, perDate);
     },
     // Not the browser's scroll, which would leave the slot under the sticky header.
     focus: (cell) => cell.focus({ preventScroll: true }),
   });
+
+  // --- Painting your selection (entry grid) ------------------------------------------
+
+  const painting =
+    input.mode === 'entry'
+      ? attachPainting({
+          dom,
+          dates: input.dates.length,
+          slotsPerDate: perDate,
+          selection: input.selection,
+          onSelectionChange: input.onSelectionChange,
+          shownDates,
+          focus,
+        })
+      : undefined;
 
   /** Scrolls the page just enough to show a slot and its focus ring below the sticky header. */
   const reveal = (cell: HTMLElement) => {
@@ -126,6 +170,9 @@ export function mountAvailabilityGrid(
     const cell = index === undefined ? undefined : dom.slots[index];
     if (index === undefined || !cell?.matches(':focus-visible')) return;
     reveal(cell);
+    // Read-only grids show the focused slot's tooltip (ADR-0010). On the entry grid, the
+    // keys paint, and the count is in the slot's accessible name.
+    if (input.mode !== 'read-only') return;
     keyboardFocused = index;
     showTooltip();
   });
@@ -144,37 +191,42 @@ export function mountAvailabilityGrid(
     showTooltip();
   });
 
-  // A press that doesn't move far enough to scroll or swipe is a tap.
-  let press: { pointerId: number; x: number; y: number; slot: number } | undefined;
-  on(dom.body, 'pointerdown', (event) => {
-    const slot = slotOf(event.target);
-    if (event.pointerType === 'mouse' || !event.isPrimary || slot === undefined) return;
-    press = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, slot };
-  });
-  on(dom.body, 'pointermove', (event) => {
-    if (event.pointerId !== press?.pointerId) return;
-    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > TAP_SLOP) press = undefined;
-  });
-  on(dom.body, 'pointerup', (event) => {
-    if (event.pointerId !== press?.pointerId) return;
-    tapped = press.slot;
-    press = undefined;
-    showTooltip();
-  });
-  on(dom.body, 'pointercancel', (event) => {
-    if (event.pointerId === press?.pointerId) press = undefined;
-  });
-  // A press anywhere but on a slot puts the tapped slot's tooltip away.
-  on(
-    document,
-    'pointerdown',
-    (event) => {
-      if (tapped === undefined || slotOf(event.target) !== undefined) return;
-      tapped = undefined;
+  // Read-only grids: a press that doesn't move far enough to scroll or swipe is a tap,
+  // and shows the slot's tooltip. On the entry grid, a tap paints.
+  if (input.mode === 'read-only') {
+    let press: { pointerId: number; x: number; y: number; slot: number } | undefined;
+    on(dom.body, 'pointerdown', (event) => {
+      const slot = slotOf(event.target);
+      if (event.pointerType === 'mouse' || !event.isPrimary || slot === undefined) return;
+      press = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, slot };
+    });
+    on(dom.body, 'pointermove', (event) => {
+      if (event.pointerId !== press?.pointerId) return;
+      if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > TAP_SLOP) {
+        press = undefined;
+      }
+    });
+    on(dom.body, 'pointerup', (event) => {
+      if (event.pointerId !== press?.pointerId) return;
+      tapped = press.slot;
+      press = undefined;
       showTooltip();
-    },
-    { capture: true },
-  );
+    });
+    on(dom.body, 'pointercancel', (event) => {
+      if (event.pointerId === press?.pointerId) press = undefined;
+    });
+    // A press anywhere but on a slot puts the tapped slot's tooltip away.
+    on(
+      document,
+      'pointerdown',
+      (event) => {
+        if (tapped === undefined || slotOf(event.target) !== undefined) return;
+        tapped = undefined;
+        showTooltip();
+      },
+      { capture: true },
+    );
+  }
 
   // Escape puts the tooltip away (WCAG 1.4.13) until focus or the pointer moves on.
   on(document, 'keydown', (event) => {
@@ -201,6 +253,7 @@ export function mountAvailabilityGrid(
     },
     dispose() {
       listening.abort();
+      painting?.dispose();
       focus.dispose();
       dom.root.remove();
     },

@@ -59,6 +59,11 @@ function element(
   return node;
 }
 
+/** Shows whether a slot is in your selection (entry grid only). */
+export function showSelected(cell: HTMLElement, selected: boolean) {
+  cell.setAttribute('aria-selected', String(selected));
+}
+
 /** Shows a slot's heat level and accessible name on its cell. */
 export function showSlot(cell: HTMLElement, slot: GridSlot | undefined) {
   cell.dataset.heat = String(slot?.heat ?? 0);
@@ -84,8 +89,11 @@ export function buildGridDom(input: AvailabilityGridInput): GridDom {
   root.style.setProperty('--ag-dates', String(input.dates.length));
   const grid = element('div', 'availability-grid__grid', {
     role: 'grid',
-    'aria-readonly': 'true',
     'aria-label': input.label,
+    // A read-only grid selects nothing; on the entry grid, you select any number of slots.
+    ...(input.mode === 'read-only'
+      ? { 'aria-readonly': 'true' }
+      : { 'aria-multiselectable': 'true' }),
   });
 
   // The corner above the time gutter is an empty header, so each date header sits in

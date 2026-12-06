@@ -3,9 +3,9 @@ import { afterEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import {
   type AvailabilityGrid,
-  type AvailabilityGridInput,
   type GridSlot,
   mountAvailabilityGrid,
+  type ReadOnlyGridInput,
 } from './availability-grid';
 
 // The device locale is en-US in this project (vite.config.ts).
@@ -25,7 +25,7 @@ function slotAt(date: number, slot: number, heat: GridSlot['heat'] = 0): GridSlo
 }
 
 /** Three dates, 9:00 to 11:00: four slots per date, indexed date * 4 + slot. */
-function heatmap(overrides: Partial<AvailabilityGridInput> = {}): AvailabilityGridInput {
+function heatmap(overrides: Partial<ReadOnlyGridInput> = {}): ReadOnlyGridInput {
   return {
     label: 'Availability so far',
     dates: DATES,
@@ -257,7 +257,7 @@ test('date headers show the weekday and day, and the time gutter is labelled on 
 });
 
 /** The longest time window, 0:00 to midnight: 48 slots a date, taller than the page. */
-function allDay(): AvailabilityGridInput {
+function allDay(): ReadOnlyGridInput {
   return heatmap({
     timeWindow: { start: 0, end: 24 },
     slots: Array.from({ length: 3 * 48 }, (_, index) => ({
