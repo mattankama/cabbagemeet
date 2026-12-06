@@ -4,7 +4,7 @@
 
 A static site where a group finds a time to meet, with no server: the event and every response travel in the event link, handed from one participant to the next until the event is complete. `GLOSSARY.md` defines the domain words (participant, roster, slot, time range, event link, handoff); use them in code, docs and issues.
 
-The repo holds decisions, not code yet, so there are no build, lint or test commands. Once a `package.json` exists, take them from its scripts.
+Commands are the `package.json` scripts. Before the first test run, install the browsers with `npx playwright install chromium firefox webkit`. A test file named `*.browser.test.ts` runs in Vitest Browser Mode; any other `src/**/*.test.ts` runs in Node.
 
 ## Decisions by area
 
@@ -14,7 +14,7 @@ The ADRs in `docs/adr/` are binding. Before working in an area, read its ADR:
 - **The event link codec**: ADR-0004. The payload sits in the hash fragment. Each format version is frozen, and its decoder and fixture links stay forever. Decoding returns a failure result instead of throwing.
 - **Language, tooling, browser support**: ADR-0002. Vanilla TypeScript (strict, type-checked by TypeScript 7), Vite, Biome. Svelte 5 is the fallback for the screens only. Features above the browser floor (Safari 16.4) are enhancements with a fallback.
 - **Module layout**: ADR-0003. `event`, `event-link`, `results`, `availability-grid` and `month-calendar` are framework-free and import nothing from `screens/` or `app/`. Screens are thin, with one `render`/`dispose` contract each.
-- **Styling and tokens**: ADR-0005 and `docs/design-system/README.md`. Plain CSS in cascade layers, dark-only. Components read role tokens only, never the hue-named palette (`--gray-900`, `--sage-300`). `[CM]` marks values decided for CabbageMeet; the rest are captured as-is. `tokens.css` has one home at a time: it moves to `src/styles/` when code starts (ADR-0003).
+- **Styling and tokens**: ADR-0005 and `docs/design-system/README.md`. Plain CSS in cascade layers, dark-only. Components read role tokens only, never the hue-named palette (`--gray-900`, `--sage-300`). `[CM]` marks values decided for CabbageMeet; the rest are captured as-is. `src/styles/tokens.css` is the only copy of the tokens (ADR-0003).
 - **Components and motion**: ADR-0006. Native HTML first, in-house for the rest; CSS transitions and View Transitions driven by motion tokens.
 - **Availability grid and read-only heatmaps**: ADR-0009 (touch, drag) and ADR-0010 (keyboard, ARIA, read-only heatmaps, column width). The slots own touch (`touch-action: none` on slots only), dates page five at a time with a finger-following header swipe when they don't fit at 44 px, drags paint rectangles, and one combined grid shows your selection as a white ring on every heat level. Read-only heatmaps page the same way, but their slots don't own touch.
 - **Screens and the Back button**: ADR-0011. Each screen is a history entry; on submit the app rewrites the tab's history so Back never reaches the old event link.

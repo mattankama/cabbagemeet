@@ -8,7 +8,7 @@
  *
  * Dark-only: these dark values are the defaults. There is no light block.
  * Light values, sources per token, contrast results and resolved gaps are in
- * README.md in this folder.
+ * docs/design-system/README.md. This file is the only copy (ADR-0003).
  *
  * Values marked [CM] were decided for CabbageMeet on 2026-12-05 (contrast
  * fixes and gaps the sites don't cover) and 2026-12-06 (grid column width).

@@ -1,0 +1,21 @@
+/*
+ * CabbageMeet's styles: plain CSS in cascade layers (ADR-0005). A later layer wins
+ * over an earlier one whatever the selectors' specificity. Everything outside
+ * tokens.css reads role tokens only, never the hue-named palette.
+ */
+@layer tokens, base, layout, components, screens;
+
+@import "./tokens.css" layer(tokens);
+@import "./base.css" layer(base);
+@import "./layout.css" layer(layout);
+
+/* The one global reduced-motion rule (ADR-0006): every motion duration becomes 0. */
+@layer tokens {
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --motion-fast: 0ms;
+      --motion-base: 0ms;
+      --motion-slow: 0ms;
+    }
+  }
+}
