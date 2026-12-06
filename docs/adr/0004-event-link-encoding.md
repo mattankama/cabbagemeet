@@ -16,7 +16,7 @@ It's built this way because event links must fit in chat messages (the realistic
   - Decoders for every released version stay in the codebase forever. Each is tested against frozen fixture links.
   - A link from a newer version than the app says: "This link was made with a newer version of CabbageMeet. Reload the page." Pages caches the app for up to 10 minutes, so a reload fixes it.
 - **Body.** The title, the host's time zone, the dates, the time window and the roster. Then one bit per participant saying whether they have responded, and one bitmap per response. A pending participant costs one bit.
-- **Host time zone as its IANA name** (for example `Europe/London`). Everyone sees the host's time zone, so times are never converted and the zone is only a label. The IANA name keeps that label right on every date, even across a daylight-saving change. Every date shows the same clock-time slots.
+- **Host time zone as its IANA name** (for example `Europe/London`). Everyone sees times in the host's time zone, never converted. The zone is named only to a viewer whose device has a different UTC offset on any of the event's dates (decided 2026-12-06). The IANA name gets that offset right on every date, even across a daylight-saving change, and gives the zone a readable name such as "Eastern Time". Every date shows the same clock-time slots.
 - **Compression** uses the browser's `CompressionStream('deflate-raw')`, keeping whichever is shorter, compressed or raw (a flag bit). It's native, 0 KB, and makes the codec async, which is fine: decoding happens on load, encoding on submit. Compression is required: uncompressed, the realistic worst case is about 3,100 characters.
 - **Checksum:** CRC-32 over the uncompressed bytes. A truncated or altered link then reliably shows the broken-link message instead of wrong data: "This link is damaged or incomplete. Ask the person who sent it to send it again." Decoding never throws; it returns a failure result.
 - **base64url without padding.** It uses only URL-safe characters, so nothing gets percent-encoded.
@@ -24,14 +24,14 @@ It's built this way because event links must fit in chat messages (the realistic
   - Names are at most 32 UTF-8 bytes and the title at most 80 bytes. Any script and emoji are allowed, and inputs stop at the limit without splitting a character.
   - The measured realistic worst case is about 1,850 characters (20 participants, 14 dates, 48 slots, incompressible Chinese names, the longest IANA name). A test keeps it under 2,000.
   - Adversarial random-click patterns can go over 2,000. That's accepted, with no warning.
-- **The event link changes only when a response is submitted.** The new event link replaces the current browser-history entry. An unsubmitted response is never encoded. Nothing is stored on the device: no drafts, and no remembering which participant you are.
+- **The event link changes only when a response is submitted.** The new event link replaces the old one in the tab's history, so Back never reaches the old one ([ADR-0011](./0011-back-steps-through-screens.md)). An unsubmitted response is never encoded. Nothing is stored on the device: no drafts, and no remembering which participant you are.
 
 ## Considered Options
 
 - **JSON + compression**: simpler, but links 25–55% longer.
 - **lz-string**: no release since 2023, and its alphabet includes `+`, which form parsing reads as a space.
 - **fflate** (synchronous, about 8 KB): unnecessary next to the native API.
-- **Fixed UTC offset** (1 byte): the label is wrong on dates after a daylight-saving change.
+- **Fixed UTC offset** (1 byte): wrong on dates after a daylight-saving change, so the check for a different time zone would be too.
 - **No checksum**: a damaged link could silently decode into wrong availability.
 - **Updating the address bar live during entry**: someone could hand off a response they never submitted.
 - **Drafts in localStorage**: rejected, to keep nothing on the device. Closing the tab mid-entry loses the unsubmitted selection.

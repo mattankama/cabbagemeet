@@ -25,7 +25,7 @@ _Avoid_: unanswered participant, remaining participant
 ### Events
 
 **Event**:
-What the group is finding a time for: a title, a set of dates, a daily time window and a roster.
+What the group is finding a time for: a title, a set of dates, a daily time window in the host's time zone, and a roster.
 _Avoid_: meeting, poll
 
 **Time window**:

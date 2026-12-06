@@ -68,6 +68,4 @@ On a phone, a finger on the availability grid has to either paint or scroll, and
 ## Consequences
 
 - The `availability-grid` module ([ADR-0003](./0003-framework-free-core-modules.md)) owns the drag state machine, hit-testing, auto-scroll and the paging gesture. The prototype's `drag-machine.ts`, `hit-test.ts` and `autoscroll.ts` show the shape, not the code. The prototype stays on its branch and is never merged.
-- The keyboard model and ARIA (the APG grid pattern, research §3.6) aren't covered here and are still required. That includes what happens when keyboard focus moves past the last date on a page.
-- Wide screens with only a few dates get very wide columns. A maximum column width is left to the real build.
-- The read-only heatmaps (the event page and Results) aren't decided here. Their slots don't paint, so they don't need to own touch.
+- The keyboard model and ARIA, the read-only heatmaps (the event page and Results) and the maximum column width are decided in [ADR-0010](./0010-grid-keyboard-read-only-heatmaps-column-width.md).
