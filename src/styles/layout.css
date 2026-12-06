@@ -1,0 +1,12 @@
+/* The standard page column that every screen sits in. */
+.page {
+  max-width: var(--layout-max-width);
+  margin-inline: auto;
+  padding: var(--space-8) var(--gutter-compact);
+}
+
+@media (min-width: 900px) /* --bp-md */ {
+  .page {
+    padding-inline: var(--gutter);
+  }
+}

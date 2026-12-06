@@ -1,0 +1,10 @@
+@layer screens {
+  .create-event {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .create-event__note {
+    color: var(--color-text-muted);
+  }
+}

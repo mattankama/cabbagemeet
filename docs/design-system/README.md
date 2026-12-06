@@ -1,6 +1,6 @@
 # CabbageMeet design system
 
-Captured 2026-12-05. The tokens live in [`tokens.css`](./tokens.css). They are **dark-only**, because CabbageMeet is dark-mode only. Light values are listed below for reference and aren't used.
+Captured 2026-12-05. The tokens live in [`src/styles/tokens.css`](../../src/styles/tokens.css), the only copy ([ADR-0003](../adr/0003-framework-free-core-modules.md)). They are **dark-only**, because CabbageMeet is dark-mode only. Light values are listed below for reference and aren't used.
 
 Only style values were captured: no page content, logos, icons, images, behaviour or motion.
 
