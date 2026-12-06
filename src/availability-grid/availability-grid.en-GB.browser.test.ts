@@ -24,7 +24,7 @@ test('date headers and the time gutter follow an en-GB device: day before month,
   grid = mountAvailabilityGrid(container, {
     label: 'Availability so far',
     dates: ['2026-12-08', '2026-12-09'],
-    timeWindow: { startHour: 9, endHour: 11 },
+    timeWindow: { start: 9, end: 11 },
     mode: 'read-only',
     slots: Array.from({ length: 2 * 4 }, (_, index) => ({
       heat: 0,

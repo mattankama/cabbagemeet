@@ -1,11 +1,8 @@
 // Dev only: a read-only heatmap with made-up responses, until a screen shows one.
 // See the comment in availability-grid.html.
 import '../src/styles/index.css';
-import {
-  type GridSlot,
-  type HeatLevel,
-  mountAvailabilityGrid,
-} from '../src/availability-grid/availability-grid';
+import { type GridSlot, mountAvailabilityGrid } from '../src/availability-grid/availability-grid';
+import type { HeatLevel } from '../src/event/event';
 
 const params = new URLSearchParams(location.search);
 const dateCount = Math.min(14, Math.max(1, Number(params.get('dates') ?? 5) || 5));
@@ -60,7 +57,7 @@ if (container) {
   mountAvailabilityGrid(container, {
     label: 'Availability so far',
     dates,
-    timeWindow: { startHour, endHour },
+    timeWindow: { start: startHour, end: endHour },
     mode: 'read-only',
     slots,
   });

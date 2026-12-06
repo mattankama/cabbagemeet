@@ -29,7 +29,7 @@ function heatmap(overrides: Partial<AvailabilityGridInput> = {}): AvailabilityGr
   return {
     label: 'Availability so far',
     dates: DATES,
-    timeWindow: { startHour: 9, endHour: 11 },
+    timeWindow: { start: 9, end: 11 },
     mode: 'read-only',
     slots: DATES.flatMap((_, date) => [0, 1, 2, 3].map((slot) => slotAt(date, slot))),
     ...overrides,
@@ -259,7 +259,7 @@ test('date headers show the weekday and day, and the time gutter is labelled on 
 /** The longest time window, 0:00 to midnight: 48 slots a date, taller than the page. */
 function allDay(): AvailabilityGridInput {
   return heatmap({
-    timeWindow: { startHour: 0, endHour: 24 },
+    timeWindow: { start: 0, end: 24 },
     slots: Array.from({ length: 3 * 48 }, (_, index) => ({
       heat: 0,
       label: `Date ${Math.floor(index / 48)}, slot ${index % 48}`,

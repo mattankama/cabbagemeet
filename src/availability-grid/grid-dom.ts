@@ -4,12 +4,10 @@
  * `gridcell` per slot. Every slot starts with `tabindex="-1"`; roving focus picks the
  * one tab stop.
  */
-import type { AvailabilityGridInput, GridSlot, TimeWindow } from './availability-grid';
+import { slotsPerDate } from '../event/event';
+import type { AvailabilityGridInput, GridSlot } from './availability-grid';
 
 const SLOT_MINUTES = 30;
-
-/** Slots per date in a time window: two an hour. */
-export const slotsPerDate = (window: TimeWindow) => (window.endHour - window.startHour) * 2;
 
 /**
  * Dates and times are calendar values, never converted between time zones: each is a
@@ -113,7 +111,7 @@ export function buildGridDom(input: AvailabilityGridInput): GridDom {
   const perDate = slotsPerDate(input.timeWindow);
   const slots: HTMLElement[] = [];
   for (let slot = 0; slot < perDate; slot++) {
-    const minutes = input.timeWindow.startHour * 60 + slot * SLOT_MINUTES;
+    const minutes = input.timeWindow.start * 60 + slot * SLOT_MINUTES;
     const time = utcTime(minutes);
     // The gutter is labelled on the hour; every row header has the full time as its name.
     const label = minutes % 60 === 0 ? format.hour(time) : '';

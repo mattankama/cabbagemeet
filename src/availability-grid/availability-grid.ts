@@ -3,14 +3,12 @@
  * per date and a row per time, each slot filled with its heat level. Framework-free
  * (ADR-0003): it imports nothing from `screens/` or `app/`.
  */
-import { buildGridDom, showSlot, slotsPerDate } from './grid-dom';
+import { type HeatLevel, type IsoDate, slotsPerDate, type TimeWindow } from '../event/event';
+import { buildGridDom, showSlot } from './grid-dom';
 import { gridKeyTarget, type Place } from './grid-keys';
 import { createRovingFocus } from './roving-focus';
 import { createTooltip } from './tooltip';
 import './availability-grid.css';
-
-/** A slot's heat level: 0 nobody free, 1–4 the bands, 5 everyone free. */
-export type HeatLevel = 0 | 1 | 2 | 3 | 4 | 5;
 
 /** What the grid shows for one slot. The caller writes the text. */
 export interface GridSlot {
@@ -24,24 +22,15 @@ export interface GridSlot {
   tooltip: string;
 }
 
-/** The start and end hour every date shares. The end may be 24 (midnight). */
-export interface TimeWindow {
-  startHour: number;
-  endHour: number;
-}
-
 export interface AvailabilityGridInput {
   /** The grid's accessible name. */
   label: string;
-  /** The event's dates as ISO calendar dates (`2026-12-09`), in date order. */
-  dates: readonly string[];
+  /** The event's dates, in date order. */
+  dates: readonly IsoDate[];
   timeWindow: TimeWindow;
   /** `read-only` for the heatmaps on the event page and Results. */
   mode: 'read-only';
-  /**
-   * One per slot, indexed `date * slotsPerDate + slot`, where `slot` counts the
-   * 30-minute slots from the start of the time window.
-   */
+  /** One per slot, indexed by the event's `SlotIndex`: `date * slotsPerDate + slot`. */
   slots: readonly GridSlot[];
 }
 
