@@ -98,8 +98,9 @@ export type CreateEventResult =
   | { readonly ok: false; readonly problems: readonly EventProblem[] };
 
 /**
- * Builds a new event from the create-event form's draft, with every participant pending,
- * or returns every problem with it. `today` is the host's local date.
+ * Builds a new event from the create-event form's draft, or returns every problem with it.
+ * The event has the title and names trimmed, each date once and in date order, and every
+ * participant pending. `today` is the host's local date: no date may come before it.
  */
 export function createEvent(draft: EventDraft, today: IsoDate): CreateEventResult {
   const event: EventValue = {
@@ -161,13 +162,14 @@ function findProblems(event: EventValue, today: IsoDate | undefined): EventProbl
   const namesSeen = new Set<string>();
   event.participants.forEach(({ name }, index) => {
     const trimmed = name.trim();
+    const key = nameKey(trimmed);
     if (trimmed === '') problems.push({ field: 'name', index, kind: 'blank' });
     else if (utf8Length(trimmed) > NAME_MAX_BYTES) {
       problems.push({ field: 'name', index, kind: 'too-long' });
-    } else if (namesSeen.has(nameKey(trimmed))) {
+    } else if (namesSeen.has(key)) {
       problems.push({ field: 'name', index, kind: 'duplicate' });
     }
-    namesSeen.add(nameKey(trimmed));
+    namesSeen.add(key);
   });
   if (event.participants.length < MIN_PARTICIPANTS) {
     problems.push({ field: 'roster', kind: 'too-few' });
@@ -185,7 +187,10 @@ export function slotsPerDate(timeWindow: TimeWindow): number {
 /** A slot's heat level, from 0 (nobody free) to 5 (everyone counted is free). */
 export type HeatLevel = 0 | 1 | 2 | 3 | 4 | 5;
 
-/** One slot of the heatmap. */
+/**
+ * One slot of the heatmap. `free.length` of `free.length + cant.length` is its count, as in
+ * "4 of 6 free".
+ */
 export interface SlotHeat {
   readonly level: HeatLevel;
   /** The counted participants free at this slot, in roster order. */
@@ -220,7 +225,10 @@ export function heatmap(event: EventValue, { except }: HeatmapOptions = {}): rea
   });
 }
 
-/** The band of `free` out of `counted`: 0 nobody, 1 under 25%, 2 to 50%, 3 to 75%, 4, 5 everyone. */
+/**
+ * The band `free` out of `counted` falls in: 0 nobody, 1 under 25%, 2 under 50%,
+ * 3 under 75%, 4 under 100%, 5 everyone.
+ */
 function heatLevel(free: number, counted: number): HeatLevel {
   if (free === 0) return 0;
   if (free === counted) return 5;
@@ -254,22 +262,21 @@ export type SubmitResponseResult =
   | { readonly ok: false; readonly reason: 'already-responded' | 'not-on-roster' };
 
 /**
- * Returns a new event with the response of the participant at `index` on the roster set to
- * `slots`, which may be empty. A response is locked once submitted, so a participant who
- * already has one is refused. The event passed in is left unchanged.
+ * Returns a new event in which the participant at `index` on the roster has `response`,
+ * which may be empty. A response is locked once submitted, so a participant who already has
+ * one is refused. The event passed in is left unchanged, and the response is copied.
  */
 export function submitResponse(
   event: EventValue,
   index: number,
-  slots: ReadonlySet<SlotIndex>,
+  response: Response,
 ): SubmitResponseResult {
   const participant = event.participants[index];
   if (participant === undefined) return { ok: false, reason: 'not-on-roster' };
   if (participant.response !== null) return { ok: false, reason: 'already-responded' };
 
-  const response: Response = new Set(slots);
   const participants = event.participants.map((other, i) =>
-    i === index ? { name: other.name, response } : other,
+    i === index ? { name: other.name, response: new Set(response) } : other,
   );
   return { ok: true, event: { ...event, participants } };
 }
