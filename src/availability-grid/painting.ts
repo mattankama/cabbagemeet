@@ -3,6 +3,7 @@
  * through the drag state machine, with hit-testing by coordinates.
  */
 import type { SlotIndex } from '../event/event';
+import { createEdgeScroller } from './autoscroll';
 import { createDragMachine, type DragInput } from './drag-machine';
 import { type GridDom, showSelected } from './grid-dom';
 import { gridKeyTarget, type Place } from './grid-keys';
@@ -109,6 +110,8 @@ export function attachPainting(options: PaintingOptions): Painting {
   /** Where the dragging pointer is, in client coordinates. */
   let pointer = { x: 0, y: 0 };
   let frame = 0;
+  let lastFrameTime: number | undefined;
+  const scroller = createEdgeScroller();
 
   /** Paints up to the slot under the dragging pointer, hit-testing against fresh rects. */
   const paintAt = (pointerId: number, { x, y }: typeof pointer) => {
@@ -116,10 +119,21 @@ export function attachPainting(options: PaintingOptions): Painting {
     if (place) step({ type: 'move', pointerId, place });
   };
 
-  /** Once a frame while a drag runs: the moves since the last frame paint once. */
-  const onFrame = () => {
+  /**
+   * Once a frame while a drag runs: auto-scroll, then paint from where the pointer is.
+   * The moves since the last frame paint once, and a still pointer paints the slots
+   * that scroll under it.
+   */
+  const onFrame = (time: number) => {
     const pointerId = machine.pointerId;
     if (pointerId === undefined) return;
+    const dt = lastFrameTime === undefined ? 1 / 60 : Math.min(0.05, (time - lastFrameTime) / 1000);
+    lastFrameTime = time;
+    const { rect, visible } = slotArea();
+    // There's more grid to bring into view above the header, or below the screen.
+    const can = { up: rect.top < visible.top - 0.5, down: rect.bottom > visible.bottom + 0.5 };
+    const dy = scroller.step(pointer.y, visible, can, dt);
+    if (dy !== 0) window.scrollBy(0, dy);
     paintAt(pointerId, pointer);
     frame = requestAnimationFrame(onFrame);
   };
@@ -127,6 +141,7 @@ export function attachPainting(options: PaintingOptions): Painting {
   const stopFrames = () => {
     cancelAnimationFrame(frame);
     frame = 0;
+    lastFrameTime = undefined;
   };
 
   const listening = new AbortController();
@@ -138,7 +153,8 @@ export function attachPainting(options: PaintingOptions): Painting {
 
   on('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
-    const place = slotAt(slotArea(), event.clientX, event.clientY);
+    const area = slotArea();
+    const place = slotAt(area, event.clientX, event.clientY);
     if (!place) return;
     const { pointerId, isPrimary } = event;
     endKeyboardRectangle();
@@ -155,6 +171,7 @@ export function attachPainting(options: PaintingOptions): Painting {
       // A pointer the browser doesn't know, such as a scripted one.
     }
     pointer = { x: event.clientX, y: event.clientY };
+    scroller.start(pointer.y, area.visible);
     stopFrames();
     frame = requestAnimationFrame(onFrame);
   });

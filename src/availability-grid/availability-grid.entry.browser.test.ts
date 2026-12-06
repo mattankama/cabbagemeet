@@ -1,5 +1,5 @@
 import '../styles/index.css';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, describe, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { SlotIndex } from '../event/event';
 import {
@@ -76,8 +76,13 @@ const slotCell = (slot: SlotIndex) =>
 const focusedSlot = () =>
   Number(document.activeElement?.getAttribute('aria-label')?.replace('Slot ', ''));
 
+interface Point {
+  x: number;
+  y: number;
+}
+
 /** The centre of a slot, in client coordinates. */
-function centreOf(slot: SlotIndex) {
+function centreOf(slot: SlotIndex): Point {
   const rect = slotCell(slot).element().getBoundingClientRect();
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
@@ -109,13 +114,15 @@ function finger(pointerId = 101, isPrimary = true) {
       }),
     );
   return {
-    down(slot: SlotIndex) {
-      target = slotCell(slot).element();
-      at = centreOf(slot);
+    /** Presses the centre of a slot, or a point. */
+    down(on: SlotIndex | Point) {
+      at = typeof on === 'number' ? centreOf(on) : on;
+      target = document.elementFromPoint(at.x, at.y) ?? document.body;
       fire('pointerdown', 1);
     },
-    move(slot: SlotIndex) {
-      at = centreOf(slot);
+    /** Moves to the centre of a slot, or to a point. */
+    move(to: SlotIndex | Point) {
+      at = typeof to === 'number' ? centreOf(to) : to;
       fire('pointermove', 1);
     },
     up() {
@@ -477,4 +484,119 @@ test('mouse hover shows the lighter overlay and the count tooltip; keyboard focu
   touch.up();
   expect(shownSelection()).toEqual([index(1, 0), index(2, 1)]);
   expect(shownTooltips()).toEqual([]);
+});
+
+describe('auto-scroll', () => {
+  /** The longest time window, 0:00 to midnight: 48 slots a date, 1,152 px of slots. */
+  const allDay = () =>
+    entry({
+      timeWindow: { start: 0, end: 24 },
+      slots: Array.from({ length: DATES.length * 48 }, (_, slot) => ({
+        heat: 0,
+        label: slotName(slot),
+        tooltip: '0 of 5 free',
+      })),
+    });
+  /** How long a finger holds still while the page scrolls under it. */
+  const HOLD = 600;
+  const hold = (ms = HOLD) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  afterEach(async () => {
+    window.scrollTo(0, 0);
+    await page.viewport(414, 896);
+  });
+
+  /**
+   * A phone-sized page with the all-day grid, scrolled so the grid's top is `into` px
+   * above the top of the screen and its date header is stuck there.
+   */
+  async function scrolledGrid(into: number) {
+    await page.viewport(400, 600);
+    mount(allDay());
+    const gridTop = page.getByRole('grid').element().getBoundingClientRect().top + window.scrollY;
+    window.scrollTo(0, gridTop + into);
+    const [head] = page.getByRole('rowgroup').elements();
+    const column = slotCell(48).element().getBoundingClientRect();
+    return {
+      /** The bottom of the sticky header, where the slots show from. */
+      top: head?.getBoundingClientRect().bottom ?? 0,
+      bottom: document.documentElement.clientHeight,
+      /** The middle of date 1's column. */
+      x: column.left + column.width / 2,
+    };
+  }
+
+  /** The slot at a point on screen. */
+  const slotUnder = ({ x, y }: Point) =>
+    Number(document.elementFromPoint(x, y)?.getAttribute('aria-label')?.replace('Slot ', ''));
+  /** Every slot from `first` to `last`, both included. */
+  const run = (first: SlotIndex, last: SlotIndex) =>
+    Array.from({ length: last - first + 1 }, (_, n) => first + n);
+
+  test('a drag held near the bottom edge scrolls the page and paints down to the slot under the finger', async () => {
+    const screen = await scrolledGrid(100);
+    expect(screen.top).toBeGreaterThan(0);
+    const start = { x: screen.x, y: (screen.top + screen.bottom) / 2 };
+    const end = { x: screen.x, y: screen.bottom - 8 };
+    const first = slotUnder(start);
+    const scrolled = window.scrollY;
+
+    const touch = finger();
+    touch.down(start);
+    touch.move(end);
+    await hold();
+    expect(window.scrollY).toBeGreaterThan(scrolled + 100);
+    // The finger never moved, but the slots under it did: they're painted down to it.
+    touch.up();
+    const last = slotUnder(end);
+    expect(last).toBeGreaterThan(first + 4);
+    expect(shownSelection()).toEqual(run(first, last));
+  });
+
+  test('a drag held just under the sticky header scrolls the page up and paints up to the slot under the finger', async () => {
+    const screen = await scrolledGrid(700);
+    const start = { x: screen.x, y: (screen.top + screen.bottom) / 2 };
+    const end = { x: screen.x, y: screen.top + 8 };
+    const first = slotUnder(start);
+    const scrolled = window.scrollY;
+
+    const touch = finger();
+    touch.down(start);
+    touch.move(end);
+    await hold();
+    expect(window.scrollY).toBeLessThan(scrolled - 100);
+    touch.up();
+    const last = slotUnder(end);
+    expect(last).toBeLessThan(first - 4);
+    expect(shownSelection()).toEqual(run(last, first));
+  });
+
+  test('a drag that starts in an edge zone scrolls only once the finger has left the zone, or gone past the edge', async () => {
+    const screen = await scrolledGrid(100);
+    const inZone = { x: screen.x, y: screen.bottom - 10 };
+    let scrolled = window.scrollY;
+
+    const touch = finger();
+    touch.down(inZone);
+    await hold(400);
+    expect(window.scrollY).toBe(scrolled);
+    // Out of the zone and back in: now it scrolls.
+    touch.move({ ...inZone, y: screen.bottom - 100 });
+    await frames();
+    touch.move(inZone);
+    await hold(400);
+    expect(window.scrollY).toBeGreaterThan(scrolled + 50);
+    touch.up();
+
+    scrolled = window.scrollY;
+    const again = finger(102);
+    again.down(inZone);
+    await hold(400);
+    expect(window.scrollY).toBe(scrolled);
+    // Past the edge: it scrolls straight away.
+    again.move({ ...inZone, y: screen.bottom + 10 });
+    await hold(400);
+    expect(window.scrollY).toBeGreaterThan(scrolled + 50);
+    again.up();
+  });
 });
