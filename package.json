@@ -1,0 +1,14 @@
+{
+  "name": "cabbagemeet-prototype-availability-grid",
+  "private": true,
+  "description": "PROTOTYPE (throwaway, never merged): drag-to-select availability grid. Lives only on prototype/availability-grid.",
+  "type": "module",
+  "scripts": {
+    "prototype": "vite src/availability-grid/prototype --host",
+    "typecheck": "tsc --noEmit -p src/availability-grid/prototype"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vite": "8.4.1"
+  }
+}

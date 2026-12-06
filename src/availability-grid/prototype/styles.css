@@ -1,0 +1,455 @@
+/* PROTOTYPE (throwaway). Plain CSS in cascade layers (ADR-0005), reading role tokens
+   only, straight from the design system's one tokens file. The yellow prototype bar is
+   chrome outside the design system and uses literal colours on purpose. */
+
+@layer tokens, base, screen, grid, proto;
+@import url("../../../docs/design-system/tokens.css") layer(tokens);
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--leading-normal);
+    letter-spacing: var(--tracking-body);
+  }
+  h1,
+  p {
+    margin: 0;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    touch-action: manipulation;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --motion-fast: 0ms;
+      --motion-base: 0ms;
+      --motion-slow: 0ms;
+    }
+  }
+}
+
+@layer screen {
+  .screen {
+    max-width: var(--layout-max-width);
+    margin: 0 auto;
+    padding: var(--space-6) var(--gutter-compact) calc(var(--bar-space, 96px) + var(--space-6));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .screen-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .eyebrow {
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-caps-wide);
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+  .title {
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    line-height: var(--leading-heading);
+    font-weight: var(--weight-bold);
+  }
+  .as {
+    color: var(--color-text-muted);
+  }
+  .as strong {
+    color: var(--color-text);
+    font-weight: var(--weight-semibold);
+  }
+  .hint {
+    font-size: var(--text-md);
+    color: var(--color-text-muted);
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    font-size: var(--text-xs);
+    line-height: var(--leading-caption);
+    color: var(--color-text-muted);
+    font-variant-numeric: var(--numeric);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+  .legend-ramp,
+  .legend-you {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-0-5);
+  }
+  .legend-end {
+    margin-inline: var(--space-1);
+  }
+  .swatch {
+    width: 20px;
+    height: 20px;
+  }
+  .submit {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+  .btn-primary {
+    appearance: none;
+    border: 0;
+    border-radius: var(--radius-full);
+    min-height: 48px;
+    padding: var(--space-3) var(--space-6);
+    background: var(--color-accent);
+    color: var(--color-accent-contrast);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-semibold);
+    cursor: pointer;
+    transition: background-color var(--motion-fast) var(--ease-standard);
+  }
+  @media (hover: hover) {
+    .btn-primary:hover {
+      background: var(--color-accent-hover);
+    }
+  }
+  .btn-primary:focus-visible {
+    outline: var(--focus-ring-width) solid var(--color-focus);
+    outline-offset: var(--focus-ring-offset);
+  }
+  .note {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    text-align: center;
+  }
+}
+
+@layer grid {
+  .grid {
+    --row-h: 24px;
+    --gutter-w: 44px; /* GUTTER_W in grid-common.ts */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  /* One slot: full 24 px pitch is the target; a 1 px transparent border draws the 2 px gap,
+     so the inset ring sits inside the visible tile. */
+  .slot {
+    display: block;
+    border: 1px solid transparent;
+    border-radius: calc(var(--radius-slot) + 1px);
+    background-clip: padding-box;
+    background-color: var(--heat);
+  }
+  .slot[data-heat="0"] { --heat: var(--color-heat-0); }
+  .slot[data-heat="1"] { --heat: var(--color-heat-1); }
+  .slot[data-heat="2"] { --heat: var(--color-heat-2); }
+  .slot[data-heat="3"] { --heat: var(--color-heat-3); }
+  .slot[data-heat="4"] { --heat: var(--color-heat-4); }
+  .slot[data-heat="5"] { --heat: var(--color-heat-5); }
+  .slot[data-sel] {
+    box-shadow: inset 0 0 0 var(--slot-mark-width) var(--color-slot-mark);
+  }
+  /* Heat 5 (everyone free) is light, so a white ring alone is 2.10:1. A 1px dark line
+     just inside it keeps the ring white everywhere and readable (7.90:1 against the fill).
+     ADR-0009's PR renames the line colour --color-slot-mark-line and adds
+     --slot-mark-line-width: 1px; this branch still has the old token names. */
+  .slot[data-sel][data-heat="5"] {
+    box-shadow:
+      inset 0 0 0 var(--slot-mark-width) var(--color-slot-mark),
+      inset 0 0 0 calc(var(--slot-mark-width) + 1px) var(--color-slot-mark-on-full);
+  }
+
+  /* The slots, and only the slots, own touch. Effective touch-action is the intersection
+     up the ancestor chain, so nothing containing them may set it. */
+  .cells > .slot {
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (hover: hover) {
+    .cells > .slot:hover {
+      background-image: linear-gradient(var(--color-slot-hover), var(--color-slot-hover));
+    }
+  }
+
+  .gutter {
+    display: grid;
+    grid-auto-rows: calc(var(--row-h) * 2); /* one label per hour */
+    width: var(--gutter-w);
+    background: var(--color-bg);
+  }
+  .time {
+    padding-right: var(--space-1-5);
+    font-size: var(--text-2xs);
+    line-height: var(--row-h);
+    text-align: right;
+    white-space: nowrap;
+    color: var(--color-text-muted);
+    font-variant-numeric: var(--numeric);
+  }
+  .date {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: var(--space-1-5) 0;
+    line-height: var(--leading-tight);
+    overflow: hidden;
+  }
+  .date-wd {
+    font-size: var(--text-2xs);
+    color: var(--color-text-muted);
+  }
+  .date-day {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: var(--numeric);
+  }
+
+  /* Variant A: all dates in a sideways scroller; date header in its own sticky row. */
+  .ga-head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--color-bg);
+    border-bottom: var(--border-width) solid var(--color-border);
+  }
+  .ga-head-scroller,
+  .ga-scroller {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .ga-head-scroller {
+    scrollbar-width: none;
+  }
+  .ga-head-scroller::-webkit-scrollbar {
+    display: none;
+  }
+  .ga-head-track,
+  .ga-body {
+    display: flex;
+    width: max-content;
+  }
+  .ga-corner,
+  .ga-gutter {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    flex: none;
+    width: var(--gutter-w);
+    background: var(--color-bg);
+  }
+  .ga-head-track > .date {
+    flex: none;
+    width: var(--col-w);
+  }
+  .ga-cells {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(var(--rows), var(--row-h));
+    grid-template-columns: repeat(var(--cols), var(--col-w));
+  }
+
+  /* Variant E: every date when they fit at >= 44 px, else pages of dates. The date strip
+     (header dates + slot columns) holds every date and moves as one; the clips show a
+     page. The time gutter stays put. */
+  .ge-head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--color-bg);
+    border-bottom: var(--border-width) solid var(--color-border);
+    /* Vertical pans still scroll the page; sideways swipes page the dates. Safari
+       ignores the second declaration if it lacks pinch-zoom and keeps the first. */
+    touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
+  }
+  .ge-nav {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+  }
+  /* Discreet arrows: a plain chevron, no circle; the 44 px button is the tap area. */
+  .ge-arrow {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color var(--motion-fast) var(--ease-standard);
+  }
+  .ge-arrow svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ge-arrow:active {
+    color: var(--color-text);
+  }
+  @media (hover: hover) {
+    .ge-arrow:not(:disabled):hover {
+      color: var(--color-text);
+    }
+  }
+  .ge-arrow:disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
+  .ge-arrow:focus-visible {
+    outline: var(--focus-ring-width) solid var(--color-focus);
+    outline-offset: calc(var(--focus-ring-offset) * -1);
+  }
+  .ge-range {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+  .ge-range-page {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    font-variant-numeric: var(--numeric);
+  }
+  .ge-dates,
+  .ge-body {
+    display: grid;
+    grid-template-columns: var(--gutter-w) minmax(0, 1fr);
+  }
+  .ge-clip {
+    min-width: 0;
+    overflow: hidden;
+    overflow: clip;
+  }
+  .ge-strip,
+  .ge-cells {
+    width: max-content;
+    will-change: transform;
+  }
+  .ge-strip {
+    display: flex;
+  }
+  .ge-strip > .date {
+    flex: none;
+    width: var(--col-w);
+  }
+  .ge-cells {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(var(--rows), var(--row-h));
+    grid-template-columns: repeat(var(--cols), var(--col-w));
+  }
+  .ge-strip[data-anim],
+  .ge-cells[data-anim] {
+    transition: transform var(--motion-base) var(--ease-standard);
+  }
+}
+
+@layer proto {
+  .proto-bar {
+    position: fixed;
+    left: 50%;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 100;
+    width: max-content;
+    max-width: calc(100vw - 16px);
+    padding: 4px;
+    border-radius: 14px;
+    background: #ffd60a;
+    color: #111;
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.55);
+    font: 11px/1.3 -apple-system, system-ui, sans-serif;
+    letter-spacing: 0;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .proto-toggle {
+    display: block;
+    width: 100%;
+    min-height: 28px;
+    padding: 2px 8px;
+    border: 0;
+    background: none;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+  }
+  .proto-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 0 4px;
+  }
+  .proto-controls:empty {
+    display: none;
+  }
+  .proto-seg {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background: rgb(0 0 0 / 0.1);
+  }
+  .proto-seg-label {
+    padding: 0 4px;
+    font-weight: 600;
+  }
+  .proto-seg button {
+    min-width: 32px;
+    min-height: 28px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .proto-seg button[aria-pressed="true"] {
+    background: #111;
+    color: #ffd60a;
+    font-weight: 700;
+  }
+  .proto-readout {
+    display: block;
+    padding: 2px 8px 2px;
+    white-space: pre-wrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .proto-bar[data-open] .proto-readout {
+    padding-top: 4px;
+  }
+}
