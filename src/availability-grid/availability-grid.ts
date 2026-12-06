@@ -11,7 +11,7 @@ import {
   type TimeWindow,
 } from '../event/event';
 import { buildGridDom, showSlot } from './grid-dom';
-import { gridKeyTarget, type Place } from './grid-keys';
+import { gridKeyTarget, placeOf, slotIndexAt } from './grid-keys';
 import { attachPainting } from './painting';
 import { createRovingFocus } from './roving-focus';
 import { createTooltip } from './tooltip';
@@ -81,11 +81,6 @@ export function mountAvailabilityGrid(
 ): AvailabilityGrid {
   const input = { ...initial };
   const perDate = slotsPerDate(input.timeWindow);
-  const placeOf = (index: number): Place => ({
-    date: Math.floor(index / perDate),
-    slot: index % perDate,
-  });
-  const indexOf = (place: Place) => place.date * perDate + place.slot;
 
   const dom = buildGridDom(input);
   const slotIndex = new Map<EventTarget, number>(dom.slots.map((cell, index) => [cell, index]));
@@ -119,8 +114,8 @@ export function mountAvailabilityGrid(
     cellAt: (index) => dom.slots[index] as HTMLElement,
     positionOf: slotOf,
     keyTarget: (from, event) => {
-      const target = gridKeyTarget(placeOf(from), event, input.dates.length, perDate);
-      return target && indexOf(target);
+      const target = gridKeyTarget(placeOf(from, perDate), event, input.dates.length, perDate);
+      return target && slotIndexAt(target, perDate);
     },
     // Not the browser's scroll, which would leave the slot under the sticky header.
     focus: (cell) => cell.focus({ preventScroll: true }),

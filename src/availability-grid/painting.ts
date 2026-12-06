@@ -6,7 +6,7 @@ import type { SlotIndex } from '../event/event';
 import { createEdgeScroller } from './autoscroll';
 import { createDragMachine, type DragInput } from './drag-machine';
 import { type GridDom, showSelected } from './grid-dom';
-import { gridKeyTarget, type Place } from './grid-keys';
+import { gridKeyTarget, placeOf, slotIndexAt } from './grid-keys';
 import { nearestSlot, type SlotArea, slotAt } from './hit-test';
 import type { RovingFocus } from './roving-focus';
 
@@ -49,11 +49,6 @@ export interface Painting {
 
 export function attachPainting(options: PaintingOptions): Painting {
   const { dom, dates, slotsPerDate, onSelectionChange, shownDates, focus } = options;
-  const placeOf = (slot: SlotIndex): Place => ({
-    date: Math.floor(slot / slotsPerDate),
-    slot: slot % slotsPerDate,
-  });
-  const indexOf = (place: Place): SlotIndex => place.date * slotsPerDate + place.slot;
   const selection = Uint8Array.from(dom.slots, (_, slot) => (options.selection.has(slot) ? 1 : 0));
   dom.slots.forEach((cell, slot) => {
     showSelected(cell, selection[slot] === 1);
@@ -152,7 +147,8 @@ export function attachPainting(options: PaintingOptions): Painting {
   ) => dom.body.addEventListener(type, listener, { ...options, signal: listening.signal });
 
   on('pointerdown', (event) => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    // A mouse's main button, a finger or a pen tip; not a pen's eraser or barrel button.
+    if (event.button !== 0) return;
     const area = slotArea();
     const place = slotAt(area, event.clientX, event.clientY);
     if (!place) return;
@@ -206,9 +202,9 @@ export function attachPainting(options: PaintingOptions): Painting {
   on(
     'keydown',
     (event) => {
-      if (event.target !== dom.slots[focus.position] || event.ctrlKey || event.altKey) return;
-      if (event.metaKey) return;
-      const from = placeOf(focus.position);
+      const modified = event.ctrlKey || event.altKey || event.metaKey;
+      if (modified || event.target !== dom.slots[focus.position]) return;
+      const from = placeOf(focus.position, slotsPerDate);
 
       if (event.key === ' ') {
         // Not the browser's scroll.
@@ -233,7 +229,7 @@ export function attachPainting(options: PaintingOptions): Painting {
       if (machine.pointerId === undefined) {
         step({ type: 'down', pointerId: KEYBOARD, isPrimary: true, place: from });
       }
-      focus.moveTo(indexOf(to), { focus: true });
+      focus.moveTo(slotIndexAt(to, slotsPerDate), { focus: true });
       step({ type: 'move', pointerId: KEYBOARD, place: to });
     },
     { capture: true },

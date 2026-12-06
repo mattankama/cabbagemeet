@@ -11,7 +11,7 @@
  *   or any input from another pointer, is ignored.
  */
 import type { SlotIndex } from '../event/event';
-import type { Place } from './grid-keys';
+import { type Place, slotIndexAt } from './grid-keys';
 
 /** Your selection: one entry per slot, indexed by `SlotIndex`, 1 when selected. */
 export type Selection = Uint8Array;
@@ -50,7 +50,7 @@ export interface DragMachine {
 /** A machine that paints `selection` in place, for a grid of `slotsPerDate` slots a date. */
 export function createDragMachine(selection: Selection, slotsPerDate: number): DragMachine {
   let state: State = { kind: 'idle' };
-  const indexOf = (place: Place) => place.date * slotsPerDate + place.slot;
+  const indexOf = (place: Place) => slotIndexAt(place, slotsPerDate);
   const ignored = (): DragStep => ({ changed: [], ignored: true });
 
   /** Moves the rectangle's far corner to `to`, repainting only the slots that change. */
@@ -61,16 +61,12 @@ export function createDragMachine(selection: Selection, slotsPerDate: number): D
     const changed: SlotIndex[] = [];
     // Every slot in either rectangle: those in the new one take the drag's value, the
     // others go back to their state before the drag.
-    for (
-      let date = Math.min(before.date0, after.date0);
-      date <= Math.max(before.date1, after.date1);
-      date++
-    ) {
-      for (
-        let slot = Math.min(before.slot0, after.slot0);
-        slot <= Math.max(before.slot1, after.slot1);
-        slot++
-      ) {
+    const either = bounds(
+      { date: Math.min(before.date0, after.date0), slot: Math.min(before.slot0, after.slot0) },
+      { date: Math.max(before.date1, after.date1), slot: Math.max(before.slot1, after.slot1) },
+    );
+    for (let date = either.date0; date <= either.date1; date++) {
+      for (let slot = either.slot0; slot <= either.slot1; slot++) {
         const index = indexOf({ date, slot });
         const inside =
           date >= after.date0 && date <= after.date1 && slot >= after.slot0 && slot <= after.slot1;
