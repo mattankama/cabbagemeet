@@ -1,5 +1,20 @@
 import { playwright } from '@vitest/browser-playwright';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
+
+/** Browser Mode in every engine, with the device locale fixed, since Intl formats with it. */
+const browserMode = (locale: string) => ({
+  enabled: true,
+  headless: true,
+  provider: playwright({ contextOptions: { locale } }),
+  instances: [
+    { browser: 'chromium' as const },
+    { browser: 'firefox' as const },
+    { browser: 'webkit' as const },
+  ],
+});
+
+/** Browser tests that check formatting in a second locale: day-first dates, 24-hour time. */
+const enGbTests = 'src/**/*.en-GB.browser.test.ts';
 
 export default defineConfig({
   // GitHub Pages serves the site under the repo name (ADR-0008).
@@ -22,12 +37,16 @@ export default defineConfig({
         test: {
           name: 'browser',
           include: ['src/**/*.browser.test.ts'],
-          browser: {
-            enabled: true,
-            headless: true,
-            provider: playwright(),
-            instances: [{ browser: 'chromium' }, { browser: 'firefox' }, { browser: 'webkit' }],
-          },
+          exclude: [...configDefaults.exclude, enGbTests],
+          browser: browserMode('en-US'),
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'browser-en-GB',
+          include: [enGbTests],
+          browser: browserMode('en-GB'),
         },
       },
     ],
