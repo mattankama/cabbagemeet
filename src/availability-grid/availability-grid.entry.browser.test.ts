@@ -190,6 +190,33 @@ test('a mouse drag paints a rectangle from the first slot pressed, and slots go 
   expect(reported.at(-1)).toEqual([0, 1, 4, 5, 11]);
 });
 
+test('a mouse drag that leaves the grid keeps painting up to the nearest slots, and ends where it is released', async () => {
+  const box = mount();
+  // A wide block below the grid, reaching further right than the grid's last date.
+  const below = document.createElement('div');
+  below.style.height = '40px';
+  box.append(below);
+  expect(below.getBoundingClientRect().right).toBeGreaterThan(
+    page.getByRole('grid').element().getBoundingClientRect().right + 20,
+  );
+
+  await userEvent.pointer([
+    { target: slotCell(index(0, 1)), keys: '[MouseLeft>]' },
+    { target: below, coords: { x: below.getBoundingClientRect().width - 5, y: 20 } },
+  ]);
+  // Below and to the right of the grid: up to the last date's last slot.
+  await expect.poll(shownSelection).toEqual([1, 2, 3, 5, 6, 7, 9, 10, 11]);
+  await userEvent.pointer({ keys: '[/MouseLeft]' });
+  expect(shownSelection()).toEqual([1, 2, 3, 5, 6, 7, 9, 10, 11]);
+
+  // The drag is over: back over the grid, the mouse paints nothing until it's pressed.
+  await userEvent.hover(slotCell(index(0, 0)));
+  await frames();
+  expect(shownSelection()).toEqual([1, 2, 3, 5, 6, 7, 9, 10, 11]);
+  await userEvent.click(slotCell(index(0, 0)));
+  expect(shownSelection()).toEqual([0, 1, 2, 3, 5, 6, 7, 9, 10, 11]);
+});
+
 test('a drag from a selected slot removes, whatever the other slots were', async () => {
   mount(entry({ selection: new Set([index(0, 0), index(0, 2), index(1, 1), index(2, 0)]) }));
 
@@ -378,6 +405,22 @@ test('Shift+Arrows paint a live rectangle from the slot where Shift started, unt
   expect(reported.at(-1)).toEqual([0, 1, 5]);
 });
 
+test('a keyboard rectangle ends when focus leaves the grid, even with Shift still held', async () => {
+  await mountAndTabIn();
+
+  await userEvent.keyboard('{Shift>}{ArrowRight}{Tab}{/Shift}');
+  expect(shownSelection()).toEqual([index(0, 0), index(1, 0)]);
+  expect(document.activeElement).toHaveAccessibleName('Before');
+
+  // Back in the grid, on the slot where focus left: the keys start afresh from there.
+  await userEvent.tab();
+  expect(focusedSlot()).toBe(index(1, 0));
+  await userEvent.keyboard(' ');
+  expect(shownSelection()).toEqual([index(0, 0)]);
+  await userEvent.keyboard('{Shift>}{ArrowDown}{/Shift}');
+  expect(shownSelection()).toEqual([index(0, 0), index(1, 0), index(1, 1)]);
+});
+
 test('a click moves keyboard focus to the slot clicked, without showing the focus ring', async () => {
   await mountAndTabIn();
 
@@ -484,6 +527,42 @@ test('mouse hover shows the lighter overlay and the count tooltip; keyboard focu
   touch.up();
   expect(shownSelection()).toEqual([index(1, 0), index(2, 1)]);
   expect(shownTooltips()).toEqual([]);
+});
+
+test('update changes the heatmap under your selection, which stays as it is', async () => {
+  mount(entry({ selection: new Set([0, 5]) }));
+  await userEvent.click(slotCell(11));
+  const cells = page.getByRole('gridcell').elements();
+
+  grid?.update({ slots: everyHeat() });
+  expect(page.getByRole('gridcell').elements()).toEqual(cells);
+  expect(shownSelection()).toEqual([0, 5, 11]);
+  expect(getComputedStyle(slotCell(0).element()).boxShadow).toBe(RING);
+  // Slots 5 and 11 are now at heat 5: the dark line shows inside the ring.
+  expect(getComputedStyle(slotCell(5).element()).boxShadow).toBe(`${RING}, ${LINE}`);
+  expect(getComputedStyle(slotCell(11).element()).boxShadow).toBe(`${RING}, ${LINE}`);
+  expect(reported).toEqual([[0, 5, 11]]);
+});
+
+test('dispose removes the grid and stops painting, even mid-drag', async () => {
+  const box = mount();
+  const root = box.firstElementChild as HTMLElement;
+  const touch = finger();
+  touch.down(index(0, 0));
+
+  grid?.dispose();
+  grid = undefined;
+  expect(box.childElementCount).toBe(0);
+
+  // Put the old nodes back: nothing in them answers any more.
+  box.append(root);
+  touch.move(index(2, 3));
+  await frames();
+  touch.up();
+  await userEvent.click(slotCell(index(1, 1)));
+  await userEvent.keyboard(' ');
+  expect(shownSelection()).toEqual([index(0, 0)]);
+  expect(reported).toEqual([[index(0, 0)]]);
 });
 
 describe('auto-scroll', () => {

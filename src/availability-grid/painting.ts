@@ -241,6 +241,12 @@ export function attachPainting(options: PaintingOptions): Painting {
   on('keyup', (event) => {
     if (event.key === 'Shift') endKeyboardRectangle();
   });
+  // Shift may be released elsewhere: focus leaving the grid (or the window) ends it too.
+  on('focusout', (event) => {
+    if (!(event.relatedTarget instanceof Node && dom.body.contains(event.relatedTarget))) {
+      endKeyboardRectangle();
+    }
+  });
 
   return {
     dispose() {
