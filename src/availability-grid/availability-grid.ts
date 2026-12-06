@@ -1,7 +1,8 @@
 /**
  * The availability grid (ADR-0009, ADR-0010): the event's slots as one grid, a column
- * per date and a row per time, each slot filled with its heat level. Framework-free
- * (ADR-0003): it imports nothing from `screens/` or `app/`.
+ * per date and a row per time, each slot filled with its heat level. In entry mode you
+ * paint your selection on it, shown as a ring over the heat. Framework-free (ADR-0003):
+ * it imports nothing from `screens/` or `app/`.
  */
 import {
   type HeatLevel,
@@ -58,7 +59,10 @@ export interface EntryGridInput extends GridInputBase {
 
 export type AvailabilityGridInput = ReadOnlyGridInput | EntryGridInput;
 
-/** What can change on a mounted grid. Its dates, time window, mode and selection are fixed. */
+/**
+ * What can change on a mounted grid. Its dates, time window and mode are fixed, and on
+ * the entry grid your selection changes only by painting.
+ */
 export type AvailabilityGridUpdate = Partial<Pick<GridInputBase, 'label' | 'slots'>>;
 
 /** A mounted grid. */
