@@ -22,6 +22,11 @@ const here = () => `${location.hash}\n${JSON.stringify(history.state)}`;
 /** The whole event link for `payload`, at the address the app is served from. */
 const eventLink = (payload: string) => `${location.origin}${location.pathname}#${payload}`;
 
+/** The screen an event link calls for, as a history entry names it: Results or the event page. */
+const linkState = (event: EventValue): ScreenState => ({
+  screen: isComplete(event) ? 'results' : 'event-page',
+});
+
 /**
  * Mounts CabbageMeet into `root`: shows the screen for the event link in the hash and the
  * screen named in `history.state` (ADR-0011), and changes it whenever either changes.
@@ -59,8 +64,8 @@ export function startApp(root: HTMLElement): () => void {
   /**
    * Submits `response` for the participant at `rosterIndex` and hands off the new event
    * link (ADR-0011). The app goes back one entry, to the event page or, for the host, the
-   * create-event form, without showing it; replaces that entry with the event page of the
-   * new event link; and pushes the handoff screen, which drops the entry screen from the
+   * create-event form, without showing it; replaces that entry with the event page (or
+   * Results) of the new event link; and pushes the handoff screen, which drops the entry screen from the
    * forward history. So Back from the handoff screen shows the new event link, and neither
    * the old one nor the create-event form is left in the tab's history.
    */
@@ -77,7 +82,7 @@ export function startApp(root: HTMLElement): () => void {
     await goBackUnshown();
     if (stopped) return;
     const link = eventLink(payload);
-    history.replaceState(null, '', link);
+    history.replaceState(linkState(submitted.event), '', link);
     // The host's event has its event link now, in place of the form's entry.
     if (event === hostDraft?.event) hostDraft = undefined;
     const state: ScreenState = { screen: 'handoff' };
@@ -102,13 +107,13 @@ export function startApp(root: HTMLElement): () => void {
 
   /**
    * Pushes what the event link calls for, after the handoff screen of a complete event:
-   * Results. The new entry names no screen, so Back returns to the handoff screen, and a
-   * reload shows Results again. `link` is the whole event link, which stays as it is.
+   * Results. Back returns to the handoff screen, and a reload shows Results again. `link`
+   * is the whole event link, which stays as it is.
    */
   const pushSeeResults = (event: EventValue, link: string) => {
     // Only from the handoff screen, and only once.
     if (screenStateOf(history.state)?.screen !== 'handoff') return;
-    history.pushState(null, '');
+    history.pushState(linkState(event), '');
     showNow(linkView(event, link));
   };
 
@@ -138,13 +143,18 @@ export function startApp(root: HTMLElement): () => void {
       form: hostDraft?.form,
       onNext: (event, form) => {
         hostDraft = { event, form };
-        // The form's own history entry names no screen.
-        if (screenStateOf(history.state) === undefined) return pushEntry(event, HOST);
-        // This one is the host's entry screen, which showed the form after a reload: it
-        // shows the entry screen again in place, so Back still goes to the form's own entry.
-        const state: ScreenState = { screen: 'entry', rosterIndex: HOST };
+        if (screenStateOf(history.state)?.screen === 'entry') {
+          // This one is the host's entry screen, which showed the form after a reload: it
+          // shows the entry screen again in place, so Back still goes to the form's own entry.
+          const state: ScreenState = { screen: 'entry', rosterIndex: HOST };
+          history.replaceState(state, '');
+          showNow(entryView(event, HOST));
+          return;
+        }
+        // The form's own history entry: named, then the entry screen goes after it.
+        const state: ScreenState = { screen: 'create' };
         history.replaceState(state, '');
-        showNow(entryView(event, HOST));
+        pushEntry(event, HOST);
       },
     }),
   });
@@ -152,8 +162,9 @@ export function startApp(root: HTMLElement): () => void {
   /**
    * What the event link in the hash calls for: an empty hash starts a new event, a link that
    * can't be read shows why, a complete event opens Results, and any other the event page.
-   * A history entry that names a screen shows that screen for the link's event instead, if
-   * it still fits the event. With no event link yet, the host's entry screen shows only while
+   * A history entry that names the entry screen or the handoff screen shows that screen for
+   * the link's event instead, if it still fits the event; one that names the create form,
+   * the event page or Results shows what its link calls for, which is that screen. With no event link yet, the host's entry screen shows only while
    * its event is in memory: after a reload, it's the create-event form again, empty.
    */
   const viewFor = async (hash: string, state: ScreenState | undefined): Promise<View> => {

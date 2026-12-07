@@ -85,6 +85,8 @@ test('Back from the handoff screen shows the new event link, and the old one is 
 
   expect(page.url()).toBe(newLink);
   await expectEventPageWithChloesResponse(page);
+  // The entry the app wrote for the new event link names its screen (ADR-0011).
+  expect(await page.evaluate(() => history.state)).toEqual({ screen: 'event-page' });
 
   // Back once more leaves the event: the old event link was never there to come back to.
   await page.goBack();
