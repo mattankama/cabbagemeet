@@ -1,10 +1,218 @@
+/*
+ * The create-event form. It reads role tokens only (ADR-0005); the custom properties it
+ * sets itself start with --ce-.
+ */
 @layer screens {
   .create-event {
+    --ce-target: 44px; /* the smallest touch target */
+
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  .create-event__form {
+    display: grid;
+    gap: var(--space-8);
+  }
+
+  .create-event__section {
     display: grid;
     gap: var(--space-3);
   }
 
-  .create-event__note {
+  .create-event__section h2 {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-heading);
+    letter-spacing: var(--tracking-section);
+  }
+
+  .create-event__field {
+    display: grid;
+    gap: var(--space-1-5);
+  }
+
+  .create-event__label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
     color: var(--color-text-muted);
+  }
+
+  /* Text fields and selects: a filled box with a control edge, 17 px so iOS doesn't zoom. */
+  .create-event__input,
+  .create-event__select {
+    width: 100%;
+    min-height: var(--ce-target);
+    margin: 0;
+    padding: var(--space-2-5) var(--space-3);
+    border: var(--border-width-control) solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    background-color: var(--color-fill);
+    font-size: var(--text-lg);
+    line-height: var(--leading-tight);
+  }
+
+  .create-event__input[aria-invalid="true"],
+  .create-event__select[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+
+  /* A select with its own chevron, drawn in the subtle colour. */
+  .create-event__select-box {
+    position: relative;
+    display: block;
+  }
+  .create-event__select {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-inline-end: calc(var(--space-3) + var(--space-6));
+    font-variant-numeric: var(--numeric);
+    cursor: pointer;
+  }
+  .create-event__select-box::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: var(--space-4);
+    top: 50%;
+    width: var(--space-2);
+    height: var(--space-2);
+    border-inline-end: var(--focus-ring-width) solid var(--color-subtle);
+    border-bottom: var(--focus-ring-width) solid var(--color-subtle);
+    transform: translateY(-75%) rotate(45deg);
+    pointer-events: none;
+  }
+
+  /*
+   * Under a field: its problem, then how much room is left, at the far end. The script
+   * hides it while both are hidden, so it takes no space.
+   */
+  .create-event__below {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+  }
+  .create-event__below[hidden] {
+    display: none;
+  }
+
+  .create-event__problem {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-danger);
+  }
+
+  .create-event__counter {
+    margin-inline-start: auto;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    font-variant-numeric: var(--numeric);
+  }
+
+  .create-event__problem[hidden],
+  .create-event__counter[hidden] {
+    display: none;
+  }
+
+  .create-event__times {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  /* The other participants' names, each with its remove button. */
+  .create-event__others {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .create-event__other {
+    display: grid;
+    gap: var(--space-1-5);
+  }
+  /* A field the host adds fades in: an enhancement where @starting-style exists. */
+  .create-event__other[data-added] {
+    transition: opacity var(--motion-base) var(--ease-standard);
+  }
+  @starting-style {
+    .create-event__other[data-added] {
+      opacity: 0;
+    }
+  }
+
+  .create-event__other-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .create-event__remove {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: var(--ce-target);
+    height: var(--ce-target);
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--motion-fast) var(--ease-standard);
+  }
+
+  .create-event__add {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    min-height: var(--ce-target);
+    padding-block: 0;
+    padding-inline: var(--space-3) var(--space-4);
+    border: none;
+    border-radius: var(--radius-full);
+    background-color: var(--color-fill);
+    font-size: var(--text-md);
+    font-weight: var(--weight-semibold);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--motion-fast) var(--ease-standard);
+  }
+  .create-event__add:disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
+
+  @media (hover: hover) {
+    .create-event__remove:hover {
+      background-color: var(--color-hover);
+    }
+    .create-event__next:hover {
+      background-color: var(--color-accent-hover);
+    }
+  }
+
+  .create-event__next {
+    min-height: 48px;
+    padding: var(--space-3) var(--space-6);
+    border: none;
+    border-radius: var(--radius-full);
+    background-color: var(--color-accent);
+    color: var(--color-accent-contrast);
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--motion-fast) var(--ease-standard);
+  }
+
+  @media (min-width: 760px) /* --bp-sm */ {
+    .create-event__next {
+      justify-self: start;
+    }
   }
 }

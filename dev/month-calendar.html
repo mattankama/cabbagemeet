@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Dev: month calendar</title>
+  </head>
+  <body>
+    <!--
+      Dev only, served by `npm run dev` at /cabbagemeet/dev/month-calendar.html.
+      `vite build` builds index.html alone, so this page never ships. It shows the month
+      calendar until the create-event form does, for checks such as the iOS Simulator's.
+      Query: ?today=YYYY-MM-DD (default: the device's date) and ?selected=YYYY-MM-DD,…
+    -->
+    <main class="page dev-calendar">
+      <h1>Dates</h1>
+      <div class="dev-calendar__calendar"></div>
+      <p>Picked: <output class="dev-calendar__picked">none</output></p>
+      <button type="button" class="dev-calendar__check">Next: your availability</button>
+    </main>
+    <script type="module" src="./month-calendar.ts"></script>
+  </body>
+</html>

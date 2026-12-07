@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const port = 4173;
+// E2E_PORT lets several checkouts run their end-to-end tests at once without one
+// reusing another's preview server.
+const port = Number(process.env.E2E_PORT ?? 4173);
 
 // End-to-end tests run against the production build (`npm run test:e2e` builds it
 // first), served by `vite preview` under the same base path as GitHub Pages.

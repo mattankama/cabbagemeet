@@ -1,0 +1,143 @@
+/*
+ * The month calendar (ADR-0006). It reads role tokens only (ADR-0005); the custom
+ * properties it sets itself start with --mc-.
+ */
+@layer components {
+  .month-calendar {
+    --mc-target: 44px; /* the smallest touch target: every date and both month buttons */
+    --mc-gap: var(--space-0-5); /* room for a focused date's ring between its neighbours */
+
+    display: grid;
+    gap: var(--space-2);
+    max-width: calc(7 * 52px + 6 * var(--mc-gap));
+  }
+
+  /* The month, with the buttons that change it at the end of the line. */
+  .month-calendar__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .month-calendar__month {
+    flex: 1;
+    font-size: var(--text-lg);
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: var(--numeric);
+  }
+
+  .month-calendar__previous,
+  .month-calendar__next {
+    display: grid;
+    place-items: center;
+    width: var(--mc-target);
+    height: var(--mc-target);
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--color-text);
+    cursor: pointer;
+    transition: background-color var(--motion-fast) var(--ease-standard);
+  }
+  .month-calendar__previous[aria-disabled="true"] {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
+  @media (hover: hover) {
+    .month-calendar__previous:not([aria-disabled="true"]):hover,
+    .month-calendar__next:hover {
+      background-color: var(--color-hover);
+    }
+  }
+
+  /*
+   * The grid. Quick taps on dates pick them rather than zoom the page, and a double
+   * click doesn't select their text.
+   */
+  .month-calendar__grid {
+    display: grid;
+    gap: var(--mc-gap);
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .month-calendar__row {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--mc-gap);
+  }
+
+  /* Room for six weeks in every month, so nothing below the calendar moves. */
+  .month-calendar__body {
+    display: grid;
+    align-content: start;
+    gap: var(--mc-gap);
+    min-height: calc(6 * var(--mc-target) + 5 * var(--mc-gap));
+  }
+
+  .month-calendar__weekday {
+    padding-block: var(--space-1);
+    overflow: hidden;
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-semibold);
+    text-align: center;
+    white-space: nowrap;
+    color: var(--color-text-muted);
+  }
+
+  .month-calendar__blank {
+    height: var(--mc-target);
+  }
+
+  .month-calendar__day {
+    display: grid;
+    place-items: center;
+    height: var(--mc-target);
+    border-radius: var(--radius-sm);
+    font-variant-numeric: var(--numeric);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color var(--motion-fast) var(--ease-standard),
+      color var(--motion-fast) var(--ease-standard);
+  }
+
+  .month-calendar__day[aria-current="date"] {
+    color: var(--color-accent);
+    font-weight: var(--weight-semibold);
+  }
+
+  @media (hover: hover) {
+    .month-calendar__day:not([aria-disabled="true"]):hover {
+      background-color: var(--color-hover);
+    }
+  }
+
+  .month-calendar__day[aria-selected="true"] {
+    background-color: var(--color-selected);
+    color: var(--color-text-inverse);
+    font-weight: var(--weight-semibold);
+  }
+
+  /* Dates before today, and every unpicked date once the maximum is picked. */
+  .month-calendar__day[aria-disabled="true"] {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
+
+  .month-calendar__count {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    font-variant-numeric: var(--numeric);
+  }
+
+  .month-calendar__problem {
+    font-size: var(--text-sm);
+    color: var(--color-danger);
+  }
+  .month-calendar__problem[hidden] {
+    display: none;
+  }
+}
