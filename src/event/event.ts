@@ -5,7 +5,7 @@
 
 import { utf8Length } from './byte-limit';
 
-export { type FittedText, fitToByteLimit } from './byte-limit';
+export { charactersLeft, type FittedText, fitToByteLimit } from './byte-limit';
 export { clockTime, dateName, hourLabel, utcDate } from './host-clock';
 export { differsFromHostTimeZone } from './time-zone';
 

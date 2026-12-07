@@ -42,3 +42,14 @@ export function fitToByteLimit(text: string, maxBytes: number): FittedText {
   }
   return { text: fitted, bytesLeft };
 }
+
+/**
+ * How many more characters like the last one in `text` fit in the room left under
+ * `maxBytes`: what an input's counter shows, so the number goes down by one for each
+ * character typed, in any script. Empty text counts one byte a character.
+ */
+export function charactersLeft(text: string, maxBytes: number): number {
+  const { text: fitted, bytesLeft } = fitToByteLimit(text, maxBytes);
+  const last = Array.from(splitGraphemes(fitted)).at(-1);
+  return Math.floor(bytesLeft / (last === undefined ? 1 : utf8Length(last)));
+}

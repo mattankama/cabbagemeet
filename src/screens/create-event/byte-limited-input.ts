@@ -1,4 +1,4 @@
-import { fitToByteLimit } from '../../event/event';
+import { charactersLeft, fitToByteLimit } from '../../event/event';
 
 const isHighSurrogate = (code: number) => code >= 0xd800 && code <= 0xdbff;
 const isLowSurrogate = (code: number) => code >= 0xdc00 && code <= 0xdfff;
@@ -35,8 +35,9 @@ function fitEdit(previous: string, next: string, caret: number, maxBytes: number
 export interface ByteLimitedInput {
   readonly input: HTMLInputElement;
   /**
-   * How much room is left, as "8 left", once a quarter of the limit or less is left; empty
-   * and hidden before that.
+   * How many more characters like the last one typed fit, as "2 left", once a quarter of
+   * the limit's bytes or less is left; empty and hidden before that. So it counts down by
+   * one a character in any script: 10 Chinese characters in a 32-byte name leave "0 left".
    */
   readonly counter: HTMLElement;
 }
@@ -69,7 +70,7 @@ export function byteLimitedInput(
   const showRoomLeft = () => {
     const { bytesLeft } = fitToByteLimit(input.value, maxBytes);
     const near = bytesLeft * 4 <= maxBytes;
-    counter.textContent = near ? `${bytesLeft} left` : '';
+    counter.textContent = near ? `${charactersLeft(input.value, maxBytes)} left` : '';
     counter.hidden = !near;
   };
   let accepted = fitToByteLimit(value, maxBytes).text;
