@@ -6,6 +6,7 @@
 import { utf8Length } from './byte-limit';
 
 export { type FittedText, fitToByteLimit } from './byte-limit';
+export { differsFromHostTimeZone } from './time-zone';
 
 /** The most UTF-8 bytes a title may take. */
 export const TITLE_MAX_BYTES = 80;
