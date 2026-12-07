@@ -116,6 +116,19 @@ const bestTimes = (page: Page) =>
 
 const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
 
+/**
+ * A tap by a finger alone, with no mouse over the page, as on a phone. WebKit's emulated
+ * iPhone keeps a mouse all the same: a tap leaves it where the finger was, and about
+ * 100 ms after the page next scrolls WebKit moves it there again, hovering whatever has
+ * scrolled under that point. A time range hovered with the mouse is highlighted ahead of
+ * the one tapped, so the mouse goes to the page's top-left corner, its margin, off every
+ * time range.
+ */
+async function tapWithoutMouse(locator: Locator) {
+  await locator.tap();
+  await locator.page().mouse.move(0, 0);
+}
+
 test.describe('highlighting a time range', () => {
   test('a tap outlines its slots and dims the rest until it is tapped again, and never scrolls', async ({
     page,
@@ -125,19 +138,19 @@ test.describe('highlighting a time range', () => {
     const third = bestTimes(page).nth(2);
     await expect(third).toHaveAttribute('aria-pressed', 'false');
 
-    await third.tap();
+    await tapWithoutMouse(third);
     await expect.poll(() => highlight(page)).toEqual(THIRD);
     await expect(third).toHaveAttribute('aria-pressed', 'true');
     expect(await scrollY(page)).toBe(40);
 
     // A tap anywhere else keeps it.
-    await page.getByRole('heading', { level: 1 }).tap();
-    await page.getByRole('gridcell').first().tap();
+    await tapWithoutMouse(page.getByRole('heading', { level: 1 }));
+    await tapWithoutMouse(page.getByRole('gridcell').first());
     await expect.poll(() => highlight(page)).toEqual(THIRD);
 
     // (Playwright scrolls to show what it taps, so measure from here.)
     await page.evaluate(() => window.scrollTo(0, 40));
-    await third.tap();
+    await tapWithoutMouse(third);
     await expect.poll(() => highlight(page)).toEqual(NOTHING);
     await expect(third).toHaveAttribute('aria-pressed', 'false');
     expect(await scrollY(page)).toBe(40);
