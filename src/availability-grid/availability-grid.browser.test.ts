@@ -329,6 +329,9 @@ const shownTooltips = () =>
 
 test('a slot shows its tooltip while it has keyboard focus', async () => {
   const { before } = mountBetweenFields(withTooltips());
+  // The slot under the mouse would win, and an earlier test file in the same tab can leave
+  // the mouse anywhere: it rests on the field before the grid.
+  await userEvent.hover(before);
   before.focus();
   expect(shownTooltips()).toEqual([]);
 
