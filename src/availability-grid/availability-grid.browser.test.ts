@@ -531,6 +531,24 @@ test('update can highlight slots: each run of them is outlined as one, and every
   );
 });
 
+test("a highlighted run's rows paint over the rows after them, so the rows below don't cover its outline", () => {
+  mount();
+  const rows = page.getByRole('row').elements().slice(1);
+  const raised = () =>
+    rows.map((row) => {
+      const style = getComputedStyle(row);
+      return style.position === 'relative' && style.zIndex === '1';
+    });
+  expect(raised()).toEqual([false, false, false, false]);
+
+  // Date 1, 9:30 to 10:30: the second and third rows.
+  grid?.update({ highlight: new Set([5, 6]) });
+  expect(raised()).toEqual([false, true, true, false]);
+
+  grid?.update({ highlight: new Set() });
+  expect(raised()).toEqual([false, false, false, false]);
+});
+
 test('an empty highlight outlines nothing and dims nothing', async () => {
   mount();
   grid?.update({ highlight: new Set([1, 2, 3]) });

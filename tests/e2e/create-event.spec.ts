@@ -245,6 +245,37 @@ test('a counter appears near the limit, showing how many more characters like th
   await expect(page.getByText(/ left$/)).toHaveCount(1);
 });
 
+test('under a field, nothing takes space until it shows a problem or a counter', async ({
+  page,
+}) => {
+  await page.goto('./');
+  const title = page.getByRole('textbox', { name: 'Title' });
+  /** The space between the title field and the bottom of its section, in px. */
+  const spaceBelow = async () => {
+    const field = await title.boundingBox();
+    const section = await page.getByRole('region', { name: 'Title' }).boundingBox();
+    if (!field || !section) throw new Error('The title field or its section is missing');
+    return Math.round(section.y + section.height - (field.y + field.height));
+  };
+  expect(await spaceBelow()).toBe(0);
+
+  await title.fill('a'.repeat(60));
+  await expect(page.getByText('20 left')).toBeVisible();
+  expect(await spaceBelow()).toBeGreaterThan(0);
+
+  await title.fill('');
+  await expect(page.getByText(/ left$/)).toHaveCount(0);
+  expect(await spaceBelow()).toBe(0);
+
+  await page.getByRole('button', { name: 'Next: your availability' }).click();
+  await expect(page.getByRole('region', { name: 'Title' }).getByText('Add a title.')).toBeVisible();
+  expect(await spaceBelow()).toBeGreaterThan(0);
+
+  await title.fill('Book club');
+  await expect(page.getByText('Add a title.')).toHaveCount(0);
+  expect(await spaceBelow()).toBe(0);
+});
+
 /** Every message the form can show for a problem. */
 const problemMessages =
   /^(Add a title\.|Pick at least one date\.|End the time window after it starts\.|Add your name\.|Add a name or remove this field\.|Two people can't have the same name\.|Add at least one other person\.)$/;

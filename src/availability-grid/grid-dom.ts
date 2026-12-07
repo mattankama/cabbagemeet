@@ -77,6 +77,8 @@ export interface GridDom {
   body: HTMLElement;
   /** The slot cells, indexed by `SlotIndex` like the input's slots. */
   slots: HTMLElement[];
+  /** The rows that hold the slots, one per time, in order: indexed by `slotInDate`. */
+  rows: HTMLElement[];
 }
 
 export function buildGridDom(input: AvailabilityGridInput): GridDom {
@@ -118,6 +120,7 @@ export function buildGridDom(input: AvailabilityGridInput): GridDom {
   const body = element('div', { class: 'availability-grid__body', role: 'rowgroup' });
   const perDate = slotsPerDate(input.timeWindow);
   const slots: HTMLElement[] = [];
+  const rows: HTMLElement[] = [];
   for (let slotInDate = 0; slotInDate < perDate; slotInDate++) {
     const minutes = input.timeWindow.start * 60 + slotInDate * SLOT_MINUTES;
     // The gutter is labelled on the hour ("9 AM"); every row header has the full time
@@ -143,12 +146,13 @@ export function buildGridDom(input: AvailabilityGridInput): GridDom {
       slots[index] = cell;
       strip.append(cell);
     });
+    rows.push(row);
     body.append(row);
   }
 
   grid.append(head, body);
   root.append(grid);
-  return { root, corner, dateWindow, grid, head, body, slots };
+  return { root, corner, dateWindow, grid, head, body, slots, rows };
 }
 
 /**

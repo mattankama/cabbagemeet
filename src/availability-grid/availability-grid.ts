@@ -293,6 +293,8 @@ export function mountAvailabilityGrid(
       if (changes.highlight !== undefined) {
         const highlight = changes.highlight;
         dom.root.toggleAttribute('data-highlight', highlight.size > 0);
+        /** The rows that hold a highlighted slot, by `slotInDate`. */
+        const rows = new Set<number>();
         dom.slots.forEach((cell, index) => {
           if (!highlight.has(index)) {
             showHighlighted(cell, undefined);
@@ -303,6 +305,12 @@ export function mountAvailabilityGrid(
           const above = slotInDate > 0 && highlight.has(index - 1);
           const below = slotInDate < perDate - 1 && highlight.has(index + 1);
           showHighlighted(cell, { first: !above, last: !below });
+          rows.add(slotInDate);
+        });
+        // Marked here rather than found with :has(), which Firefox has only from 121,
+        // above the browser floor of 114 (ADR-0002).
+        dom.rows.forEach((row, slotInDate) => {
+          row.toggleAttribute('data-highlight', rows.has(slotInDate));
         });
       }
     },

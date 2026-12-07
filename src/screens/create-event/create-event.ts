@@ -130,12 +130,23 @@ export function createEventScreen(options: CreateEventOptions = {}): Screen {
 
       /** A text field, with its problem and counter under it. A change clears its problem. */
       const textField = (id: string, value: string, maxBytes: number) => {
-        let problem: ProblemMessage | undefined;
-        const clear = () => problem?.show(undefined);
+        // Every edit clears the problem, and may show or hide the counter.
+        const clear = () => problem.show(undefined);
         const { input, counter } = byteLimitedInput(id, value, maxBytes, clear, signal);
         input.setAttribute('aria-describedby', counter.id);
-        problem = problemMessage(input);
-        const below = element('div', { class: 'create-event__below' }, problem.message, counter);
+        const message = problemMessage(input);
+        const below = element('div', { class: 'create-event__below' }, message.message, counter);
+        // What's under the field hides while its problem and its counter both do, so it
+        // takes no space. The script does this rather than :has(), which Firefox has only
+        // from 121, above the browser floor of 114 (ADR-0002).
+        const problem: ProblemMessage = {
+          message: message.message,
+          show(text) {
+            message.show(text);
+            below.hidden = message.message.hidden && counter.hidden;
+          },
+        };
+        problem.show(undefined);
         return { input, problem, below };
       };
 
