@@ -6,7 +6,7 @@ import { element } from '../../dom/dom';
 import { clockTime, dateName, type EventValue, type SlotIndex } from '../../event/event';
 import { bestTimeRanges, type TimeRange } from '../../results/results';
 import { eventLinkField } from '../event-link-field';
-import { heatmapSlots, isolate } from '../heatmap-slots';
+import { freeCount, freeCountText, heatmapSlots } from '../heatmap-slots';
 import type { Screen } from '../screen';
 import { timeZoneNote } from '../time-zone-note';
 import './results.css';
@@ -20,22 +20,18 @@ function rangeButton(range: TimeRange): HTMLButtonElement {
   const date = dateName(range.date);
   const start = clockTime(range.startMinutes);
   const end = clockTime(range.endMinutes);
-  const count = `${range.free.length} of ${range.free.length + range.cant.length} free`;
-  const cant = range.cant.length > 0 ? `can't: ${range.cant.map(isolate).join(', ')}` : '';
+  const counted = freeCount(range);
 
   const button = element('button', { class: 'results__range' });
   button.type = 'button';
   button.setAttribute('aria-pressed', 'false');
-  button.setAttribute(
-    'aria-label',
-    `${date}, ${start} to ${end}, ${count}${cant ? ` · ${cant}` : ''}`,
-  );
+  button.setAttribute('aria-label', `${date}, ${start} to ${end}, ${freeCountText(counted)}`);
   button.append(
     element('span', { class: 'results__date' }, date),
     element('span', { class: 'results__time' }, `${start} – ${end}`),
-    element('span', { class: 'results__count' }, count),
+    element('span', { class: 'results__count' }, counted.count),
   );
-  if (cant) button.append(element('span', { class: 'results__cant' }, cant));
+  if (counted.cant) button.append(element('span', { class: 'results__cant' }, counted.cant));
   return button;
 }
 
