@@ -96,9 +96,21 @@ export function startApp(root: HTMLElement): () => void {
     eventTitle: event.title,
   });
 
+  /**
+   * Pushes what the event link calls for, after the handoff screen of a complete event:
+   * Results. The new entry names no screen, so Back returns to the handoff screen, and a
+   * reload shows Results again. `link` is the whole event link, which stays as it is.
+   */
+  const pushSeeResults = (event: EventValue, link: string) => {
+    // Only from the handoff screen, and only once.
+    if (screenStateOf(history.state)?.screen !== 'handoff') return;
+    history.pushState(null, '');
+    showNow(linkView(event, link));
+  };
+
   /** The handoff screen, for the event that `link` holds. */
   const handoffView = (event: EventValue, link: string): View => ({
-    screen: handoffScreen(event, link),
+    screen: handoffScreen(event, link, { onSeeResults: () => pushSeeResults(event, link) }),
     eventTitle: event.title,
   });
 
