@@ -7,12 +7,11 @@ import {
   type EventValue,
   type HeatmapOptions,
   heatmap,
+  SLOT_MINUTES,
   type SlotHeat,
   slotsPerDate,
 } from '../event/event';
 import { clockTime, dateName } from './host-clock';
-
-const SLOT_MINUTES = 30;
 
 /**
  * A name inside a sentence, between Unicode isolates (the plain-text `dir="auto"`), so a

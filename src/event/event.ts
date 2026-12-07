@@ -23,6 +23,9 @@ export const MAX_PARTICIPANTS = 20;
 /** The most dates an event may offer. */
 export const MAX_DATES = 14;
 
+/** How long a slot lasts, in minutes. */
+export const SLOT_MINUTES = 30;
+
 /** The time window the create-event form starts with: 9:00 to 17:00. */
 export const DEFAULT_TIME_WINDOW: TimeWindow = { start: 9, end: 17 };
 
@@ -180,9 +183,9 @@ function findProblems(event: EventValue, today: IsoDate | undefined): EventProbl
   return problems;
 }
 
-/** How many 30-minute slots each date has: (end − start) × 2. */
+/** How many slots each date has: the time window's minutes, in `SLOT_MINUTES` each. */
 export function slotsPerDate(timeWindow: TimeWindow): number {
-  return (timeWindow.end - timeWindow.start) * 2;
+  return ((timeWindow.end - timeWindow.start) * 60) / SLOT_MINUTES;
 }
 
 /** A slot's heat level, from 0 (nobody free) to 5 (everyone counted is free). */

@@ -7,15 +7,13 @@ import {
   type EventValue,
   heatmap,
   type IsoDate,
+  SLOT_MINUTES,
   type SlotIndex,
   slotsPerDate,
 } from '../event/event';
 
 /** How many time ranges Results lists, at most. */
 const LISTED = 5;
-
-/** How long a slot lasts, in minutes. */
-const SLOT_MINUTES = 30;
 
 /**
  * A run of back-to-back slots on one date during which exactly the same participants are

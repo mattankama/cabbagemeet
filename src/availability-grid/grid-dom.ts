@@ -8,10 +8,8 @@
  * on screen, beside the row's header. Paging slides every strip by one shared offset,
  * while the row headers (the corner and the time gutter) stay put.
  */
-import { slotsPerDate } from '../event/event';
+import { SLOT_MINUTES, slotsPerDate } from '../event/event';
 import type { AvailabilityGridInput, GridSlot } from './availability-grid';
-
-const SLOT_MINUTES = 30;
 
 /**
  * Dates and times are calendar values, never converted between time zones: each is a
