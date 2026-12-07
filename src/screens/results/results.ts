@@ -4,6 +4,7 @@ import {
 } from '../../availability-grid/availability-grid';
 import type { EventValue, SlotIndex } from '../../event/event';
 import { bestTimeRanges, type TimeRange } from '../../results/results';
+import { eventLinkField } from '../event-link-field';
 import { heatmapSlots, isolate } from '../heatmap-slots';
 import { clockTime, dateName } from '../host-clock';
 import type { Screen } from '../screen';
@@ -113,9 +114,11 @@ function attachHighlighting(
 
 /**
  * Results, for a complete event link: the best time ranges, ranked, beside the read-only
- * heatmap of every response, so the host, or anyone in the group, can choose a time.
+ * heatmap of every response, so the host, or anyone in the group, can choose a time. Under
+ * the ranking, the event link to send on to the group. `link` is the whole event link, as
+ * the address bar shows it.
  */
-export function resultsScreen(event: EventValue): Screen {
+export function resultsScreen(event: EventValue, link: string): Screen {
   let main: HTMLElement | undefined;
   let grid: AvailabilityGrid | undefined;
 
@@ -142,6 +145,7 @@ export function resultsScreen(event: EventValue): Screen {
         }
         ranking.append(list);
       }
+      ranking.append(eventLinkField(link, { title: event.title }));
 
       // The event is complete, so the heatmap needs no caption.
       const gridContainer = element('section', 'results__heatmap');

@@ -38,7 +38,15 @@ export function handoffScreen(event: EventValue, link: string): Screen {
       }
 
       main = element('main', 'page handoff');
-      main.append(heading, instruction, names, eventLinkField(link));
+      main.append(
+        heading,
+        instruction,
+        names,
+        eventLinkField(link, {
+          title: event.title,
+          text: "Add when you're free, then pass it on.",
+        }),
+      );
       root.append(main);
     },
     dispose() {

@@ -102,10 +102,13 @@ export function startApp(root: HTMLElement): () => void {
     eventTitle: event.title,
   });
 
-  /** What an event link calls for: Results once the event is complete, else the event page. */
-  const linkView = (event: EventValue): View => ({
+  /**
+   * What an event link calls for: Results once the event is complete, else the event page.
+   * `link` is the whole event link.
+   */
+  const linkView = (event: EventValue, link: string): View => ({
     screen: isComplete(event)
-      ? resultsScreen(event)
+      ? resultsScreen(event, link)
       : eventPageScreen(event, { onPick: ({ index }) => pushEntry(event, index) }),
     eventTitle: event.title,
   });
@@ -152,7 +155,7 @@ export function startApp(root: HTMLElement): () => void {
       return entryView(event, state.participant);
     }
     if (state?.screen === 'handoff') return handoffView(event, eventLink(payload));
-    return linkView(event);
+    return linkView(event, eventLink(payload));
   };
 
   /**
