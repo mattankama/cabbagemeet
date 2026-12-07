@@ -30,7 +30,7 @@
  * top bit down, and each run of bits ends with zeros to a whole byte.
  */
 
-import { type EventValue, type IsoDate, type Participant, slotsPerDate } from '../event/event';
+import type { EventValue, IsoDate, Participant, TimeWindow } from '../event/event';
 import { crc32 } from './crc32';
 import { deflateRaw, inflateRaw } from './deflate';
 
@@ -42,6 +42,14 @@ const COMPRESSED = 0b01;
 
 /** Far more than any valid event's body, so a damaged payload can't inflate without limit. */
 const MAX_BODY_BYTES = 64 * 1024;
+
+/**
+ * How many slots each date has in this format: two an hour, 30 minutes each. This format's
+ * own count, so that nothing outside the file can change how many bits a response takes.
+ */
+function slotsPerDate({ start, end }: TimeWindow): number {
+  return (end - start) * 2;
+}
 
 /**
  * The bytes of the format version 1 payload that holds `event`, which must pass the event
