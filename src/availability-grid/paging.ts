@@ -219,7 +219,14 @@ export function attachPaging(options: PagingOptions): Paging {
   };
   layout();
 
-  const resizing = new ResizeObserver(layout);
+  // The fit rule changes the grid's size (the pager shows or hides), so it runs in the
+  // next frame rather than inside the observer's callback: changing an observed size there
+  // leaves the browser a notification it can't deliver ("ResizeObserver loop").
+  let relayout = 0;
+  const resizing = new ResizeObserver(() => {
+    cancelAnimationFrame(relayout);
+    relayout = requestAnimationFrame(layout);
+  });
   resizing.observe(dom.root);
 
   const listening = new AbortController();
@@ -340,6 +347,7 @@ export function attachPaging(options: PagingOptions): Paging {
     dispose() {
       listening.abort();
       resizing.disconnect();
+      cancelAnimationFrame(relayout);
       pager.remove();
     },
   };
