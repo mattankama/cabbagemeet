@@ -476,6 +476,71 @@ test('the whole read-only grid lets the page pan vertically and pinch-zoom, and 
   }
 });
 
+/**
+ * The edges of a slot that a highlight's outline runs along: on Results, a time range's
+ * slots are outlined as one run (docs/design-system/README.md, "Slot states").
+ */
+function outlineEdges(cell: Element) {
+  const style = getComputedStyle(cell, '::after');
+  return (['top', 'right', 'bottom', 'left'] as const).filter(
+    (edge) =>
+      style.getPropertyValue(`border-${edge}-style`) === 'solid' &&
+      style.getPropertyValue(`border-${edge}-width`) === '2px' &&
+      // --color-range-outline
+      style.getPropertyValue(`border-${edge}-color`) === 'rgb(245, 245, 247)',
+  );
+}
+
+/** Every slot's opacity, by slot index, once any fade has finished. */
+const opacities = () =>
+  page
+    .getByRole('gridcell')
+    .elements()
+    .map((cell) => getComputedStyle(cell).opacity);
+
+/** The slots of the default heatmap in `SlotIndex` order: date * 4 + slot. */
+const cellsInSlotOrder = () =>
+  DATES.flatMap((_, date) => [0, 1, 2, 3].map((slot) => slotCell(slotAt(date, slot)).element()));
+
+test('update can highlight slots: each run of them is outlined as one, and every other slot dims', async () => {
+  mount();
+  const cells = cellsInSlotOrder();
+  const dimmedBut = (...shown: number[]) =>
+    cells.map((_, index) => (shown.includes(index) ? '1' : '0.4')); // --slot-dim-opacity
+
+  // Date 1, 9:30 to 10:30: two back-to-back slots, outlined together.
+  grid?.update({ highlight: new Set([5, 6]) });
+  await expect
+    .poll(() => cells.map((cell) => getComputedStyle(cell).opacity))
+    .toEqual(dimmedBut(5, 6));
+  expect(cells.map(outlineEdges)).toEqual(
+    cells.map((_, index) => {
+      if (index === 5) return ['top', 'right', 'left'];
+      if (index === 6) return ['right', 'bottom', 'left'];
+      return [];
+    }),
+  );
+
+  // A single slot is outlined all round.
+  grid?.update({ highlight: new Set([8]) });
+  await expect
+    .poll(() => cells.map((cell) => getComputedStyle(cell).opacity))
+    .toEqual(dimmedBut(8));
+  expect(cells.map(outlineEdges)).toEqual(
+    cells.map((_, index) => (index === 8 ? ['top', 'right', 'bottom', 'left'] : [])),
+  );
+});
+
+test('an empty highlight outlines nothing and dims nothing', async () => {
+  mount();
+  grid?.update({ highlight: new Set([1, 2, 3]) });
+  await expect.poll(opacities).toContain('0.4');
+
+  grid?.update({ highlight: new Set() });
+  await expect.poll(opacities).toEqual(Array(12).fill('1'));
+  expect(cellsInSlotOrder().map(outlineEdges)).toEqual(Array(12).fill([]));
+});
+
 test('update changes the heat levels and the text in place, without remounting', async () => {
   const { before } = mountBetweenFields(withTooltips());
   before.focus();

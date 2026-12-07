@@ -1,0 +1,124 @@
+@layer screens {
+  .results {
+    display: grid;
+    gap: var(--space-8);
+  }
+
+  .results__body {
+    display: grid;
+    gap: var(--space-8);
+  }
+
+  .results__ranking {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+  }
+
+  .results__heading {
+    font-size: var(--text-lg);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-snug);
+    letter-spacing: var(--tracking-title);
+  }
+
+  .results__ranges {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /*
+   * One time range: the date and the count on the first line, the times under the date,
+   * then who can't make it. The control edge is its only boundary.
+   */
+  .results__range {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "date count"
+      "time time"
+      "cant cant";
+    column-gap: var(--space-3);
+    width: 100%;
+    min-height: 44px;
+    padding: var(--space-3) var(--space-4);
+    border: var(--border-width-control) solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface-raised);
+    text-align: start;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color var(--motion-fast) var(--ease-standard),
+      border-color var(--motion-fast) var(--ease-standard);
+  }
+
+  @media (hover: hover) {
+    .results__range:hover {
+      background-color: var(--color-hover);
+    }
+  }
+
+  /* The time range tapped keeps a fill, so it still shows while the mouse is elsewhere. */
+  .results__range[aria-pressed="true"] {
+    background-color: var(--color-pressed);
+  }
+
+  /* The time range the heatmap brings out: its edge matches the outline on the heatmap. */
+  .results__range[data-highlighted] {
+    border-color: var(--color-range-outline);
+  }
+
+  .results__date {
+    grid-area: date;
+    font-weight: var(--weight-semibold);
+  }
+
+  .results__time {
+    grid-area: time;
+    font-variant-numeric: var(--numeric);
+  }
+
+  .results__count {
+    grid-area: count;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-variant-numeric: var(--numeric);
+    white-space: nowrap;
+  }
+
+  .results__cant {
+    grid-area: cant;
+    margin-block-start: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .results__none {
+    color: var(--color-text-muted);
+  }
+
+  /*
+   * Wide screens: the wide layout, with the list beside the heatmap. The list stays in
+   * view while a tall heatmap scrolls past it.
+   */
+  @media (min-width: 1100px) /* --bp-lg */ {
+    .results {
+      max-width: var(--layout-max-width-wide);
+    }
+
+    .results__body {
+      grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .results__ranking {
+      position: sticky;
+      top: var(--space-8);
+    }
+  }
+}
