@@ -1,0 +1,56 @@
+@layer screens {
+  .event-page {
+    display: grid;
+    gap: var(--space-8);
+  }
+
+  .event-page__section {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .event-page__prompt {
+    font-size: var(--text-lg);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-snug);
+    letter-spacing: var(--tracking-title);
+  }
+
+  .event-page__names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* A quiet pill button: the control edge is its only boundary. */
+  .event-page__name {
+    min-height: 44px;
+    max-width: 100%;
+    padding: var(--space-2) var(--space-4);
+    border: var(--border-width-control) solid var(--color-border-control);
+    border-radius: var(--radius-full);
+    background-color: var(--color-surface-raised);
+    font-weight: var(--weight-semibold);
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--motion-fast) var(--ease-standard);
+  }
+  @media (hover: hover) {
+    .event-page__name:hover {
+      background-color: var(--color-hover);
+    }
+  }
+  .event-page__name:active {
+    background-color: var(--color-pressed);
+  }
+
+  .event-page__caption {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-variant-numeric: var(--numeric);
+  }
+}

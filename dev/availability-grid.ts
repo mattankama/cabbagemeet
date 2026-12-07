@@ -1,5 +1,5 @@
-// Dev only: a read-only heatmap with made-up responses, until a screen shows one.
-// See the comment in availability-grid.html.
+// Dev only: a read-only heatmap, or the entry grid (?mode=entry), with made-up responses,
+// until a screen shows one. See the comment in availability-grid.html.
 import '../src/styles/index.css';
 import { type GridSlot, mountAvailabilityGrid } from '../src/availability-grid/availability-grid';
 import type { HeatLevel } from '../src/event/event';
@@ -50,15 +50,28 @@ const slots: GridSlot[] = dates.flatMap((date, d) =>
   }),
 );
 
+const entry = params.get('mode') === 'entry';
 const caption = document.querySelector('.dev-heatmap__caption');
-if (caption) caption.textContent = `${roster.length} of ${roster.length} have responded`;
+const showCaption = (marked: number) => {
+  if (!caption) return;
+  caption.textContent = entry
+    ? `${roster.length} of ${roster.length} others have responded · you've marked ${marked} slots`
+    : `${roster.length} of ${roster.length} have responded`;
+};
+showCaption(0);
 const container = document.querySelector<HTMLElement>('.dev-heatmap__grid');
+const common = { dates, timeWindow: { start: startHour, end: endHour }, slots };
 if (container) {
-  mountAvailabilityGrid(container, {
-    label: 'Availability so far',
-    dates,
-    timeWindow: { start: startHour, end: endHour },
-    mode: 'read-only',
-    slots,
-  });
+  mountAvailabilityGrid(
+    container,
+    entry
+      ? {
+          ...common,
+          label: 'Your availability',
+          mode: 'entry',
+          selection: new Set(),
+          onSelectionChange: (selection) => showCaption(selection.size),
+        }
+      : { ...common, label: 'Availability so far', mode: 'read-only' },
+  );
 }
