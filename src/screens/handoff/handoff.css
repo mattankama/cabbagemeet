@@ -15,4 +15,27 @@
     font-weight: var(--weight-semibold);
     overflow-wrap: anywhere;
   }
+
+  /* "See results": a quiet pill, since sending the link back comes first. */
+  .handoff__see-results {
+    justify-self: start;
+    min-height: 44px;
+    margin-block-start: var(--space-4);
+    padding: var(--space-2) var(--space-6);
+    border: var(--border-width-control) solid var(--color-border-control);
+    border-radius: var(--radius-full);
+    background-color: var(--color-surface-raised);
+    font-weight: var(--weight-semibold);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--motion-fast) var(--ease-standard);
+  }
+  @media (hover: hover) {
+    .handoff__see-results:hover {
+      background-color: var(--color-hover);
+    }
+  }
+  .handoff__see-results:active {
+    background-color: var(--color-pressed);
+  }
 }
