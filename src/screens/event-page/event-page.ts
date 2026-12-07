@@ -5,6 +5,7 @@ import {
 import { type EventValue, pendingParticipants, type RosterEntry } from '../../event/event';
 import { heatmapSlots } from '../heatmap-slots';
 import type { Screen } from '../screen';
+import { timeZoneNote } from '../time-zone-note';
 import './event-page.css';
 
 /** One element, with its class and text. */
@@ -60,7 +61,7 @@ export function eventPageScreen(event: EventValue, { onPick }: EventPageOptions 
       );
       const gridContainer = element('div');
       const heatmap = element('section', 'event-page__section');
-      heatmap.append(caption, gridContainer);
+      heatmap.append(...timeZoneNote(event), caption, gridContainer);
 
       main = element('main', 'page event-page');
       main.append(title, picker, heatmap);
