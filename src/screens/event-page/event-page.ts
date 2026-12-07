@@ -15,8 +15,9 @@ export interface EventPageOptions {
 }
 
 /**
- * The event page, for an event link that isn't complete: the title, the pending
- * participants' names to pick from, and the read-only heatmap of every response so far.
+ * The event page, for an event link that isn't complete: the title, the time-zone note
+ * when it applies, the pending participants' names to pick from, and the read-only heatmap
+ * of every response so far.
  * Pending participants count as unknown, not busy.
  */
 export function eventPageScreen(event: EventValue, { onPick }: EventPageOptions = {}): Screen {
@@ -54,10 +55,12 @@ export function eventPageScreen(event: EventValue, { onPick }: EventPageOptions 
       );
       const gridContainer = element('div');
       const heatmap = element('section', { class: 'event-page__section' });
-      heatmap.append(...timeZoneNote(event), caption, gridContainer);
+      heatmap.append(caption, gridContainer);
 
       main = element('main', { class: 'page event-page' });
-      main.append(title, picker, heatmap);
+      // The time-zone note, when it applies, comes right after the title: before the names,
+      // so it's read before anyone picks theirs.
+      main.append(title, ...timeZoneNote(event), picker, heatmap);
       root.append(main);
 
       grid = mountAvailabilityGrid(gridContainer, {
