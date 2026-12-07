@@ -25,7 +25,7 @@ test("picking a pending participant's name opens the entry screen for them", asy
   await expect(page.getByRole('list', { name: 'Pick your name' })).toHaveCount(0);
   // The address bar still shows the event link; the screen is named in history.state.
   expect(page.url()).toBe(link);
-  expect(await page.evaluate(() => history.state)).toEqual({ screen: 'entry', participant: 2 });
+  expect(await page.evaluate(() => history.state)).toEqual({ screen: 'entry', rosterIndex: 2 });
 });
 
 test('with no other responses, the caption says no one else has responded', async ({ page }) => {

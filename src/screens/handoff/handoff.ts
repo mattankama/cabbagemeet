@@ -1,4 +1,4 @@
-import { type EventValue, isComplete, pendingParticipants } from '../../event/event';
+import { type EventValue, host, isComplete, pendingParticipants } from '../../event/event';
 import { eventLinkField } from '../event-link-field';
 import type { Screen } from '../screen';
 import './handoff.css';
@@ -39,9 +39,8 @@ function sendItOn(event: EventValue): HTMLElement[] {
 /** Once the event is complete: send the link back to the host, who chooses a time. */
 function sendItBack(event: EventValue): HTMLElement[] {
   const heading = element('h1', '', 'Everyone has responded');
-  // The host's name is first on the roster.
   const instruction = element('p', '', 'Send this link back to ');
-  instruction.append(element('bdi', 'handoff__name', event.participants[0]?.name ?? ''), '.');
+  instruction.append(element('bdi', 'handoff__name', host(event).name), '.');
   return [heading, instruction];
 }
 

@@ -2,7 +2,7 @@ import {
   type AvailabilityGrid,
   mountAvailabilityGrid,
 } from '../../availability-grid/availability-grid';
-import type { EventValue, Response, SlotIndex } from '../../event/event';
+import type { EventValue, Response, RosterIndex, SlotIndex } from '../../event/event';
 import { heatmapSlots } from '../heatmap-slots';
 import type { Screen } from '../screen';
 import { timeZoneNote } from '../time-zone-note';
@@ -16,9 +16,9 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', 
   return node;
 }
 
-/** "2 of 3 others have responded", counting everyone on the roster but `participant`. */
-function othersCaption(event: EventValue, participant: number): string {
-  const others = event.participants.filter((_, index) => index !== participant);
+/** "2 of 3 others have responded", counting everyone on the roster but `rosterIndex`. */
+function othersCaption(event: EventValue, rosterIndex: RosterIndex): string {
+  const others = event.participants.filter((_, index) => index !== rosterIndex);
   const responded = others.filter(({ response }) => response !== null).length;
   return responded === 0
     ? 'No one else has responded yet.'
@@ -38,14 +38,14 @@ export interface AvailabilityEntryOptions {
 }
 
 /**
- * The availability entry screen, for the pending participant at `participant` on the
+ * The availability entry screen, for the pending participant at `rosterIndex` on the
  * roster: they mark the slots when they're free on the combined grid, over the heatmap of
  * the other participants' responses, then submit. A response with no slots marked is
  * submitted only once they've said so.
  */
 export function availabilityEntryScreen(
   event: EventValue,
-  participant: number,
+  rosterIndex: RosterIndex,
   { onSubmit }: AvailabilityEntryOptions = {},
 ): Screen {
   let main: HTMLElement | undefined;
@@ -87,7 +87,7 @@ export function availabilityEntryScreen(
 
   return {
     render(root) {
-      const name = event.participants[participant]?.name ?? '';
+      const name = event.participants[rosterIndex]?.name ?? '';
 
       const title = element('h1', '', event.title);
       title.dir = 'auto';
@@ -99,7 +99,7 @@ export function availabilityEntryScreen(
       const caption = element(
         'p',
         'availability-entry__caption',
-        othersCaption(event, participant),
+        othersCaption(event, rosterIndex),
       );
       const gridContainer = element('div', 'availability-entry__grid');
 
@@ -129,7 +129,7 @@ export function availabilityEntryScreen(
         dates: event.dates,
         timeWindow: event.timeWindow,
         mode: 'entry',
-        slots: heatmapSlots(event, { except: participant }),
+        slots: heatmapSlots(event, { except: rosterIndex }),
         selection,
         onSelectionChange(changed) {
           selection = changed;

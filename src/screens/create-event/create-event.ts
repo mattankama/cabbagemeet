@@ -3,6 +3,7 @@ import {
   DEFAULT_TIME_WINDOW,
   type EventProblem,
   type EventValue,
+  HOST,
   type IsoDate,
   MAX_DATES,
   MAX_PARTICIPANTS,
@@ -71,7 +72,7 @@ function problemMessage(problem: EventProblem): string {
       if (problem.kind === 'duplicate') return "Two people can't have the same name.";
       if (problem.kind === 'too-long') return 'Shorten this name.';
       // The host's own name can't be removed.
-      return problem.index === 0 ? 'Add your name.' : 'Add a name or remove this field.';
+      return problem.index === HOST ? 'Add your name.' : 'Add a name or remove this field.';
     case 'roster':
       return problem.kind === 'too-few'
         ? 'Add at least one other person.'
@@ -349,7 +350,8 @@ export function createEventScreen(options: CreateEventOptions = {}): Screen {
             timeProblem.show(message);
             return end;
           case 'name': {
-            const field = problem.index === 0 ? hostName : otherFields[problem.index - 1];
+            // The name fields are in roster order, the host's first.
+            const field = [hostName, ...otherFields][problem.index];
             field?.problem.show(message);
             return field?.input;
           }

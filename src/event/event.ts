@@ -54,6 +54,12 @@ export interface Participant {
   readonly response: Response | null;
 }
 
+/** A participant's place on the roster, counted from 0 in roster order. */
+export type RosterIndex = number;
+
+/** The host's place on the roster: always first. */
+export const HOST: RosterIndex = 0;
+
 /**
  * The event value. Named so it doesn't hide the DOM's `Event` in modules that import it.
  * The roster is `participants` in order, with the host first.
@@ -88,10 +94,10 @@ export type EventProblem =
       readonly field: 'time-window';
       readonly kind: 'not-whole-hours' | 'outside-the-day' | 'end-not-after-start';
     }
-  /** `index` is the name's place on the roster: 0 is the host's name. */
+  /** `index` is the name's place on the roster: `HOST` is the host's name. */
   | {
       readonly field: 'name';
-      readonly index: number;
+      readonly index: RosterIndex;
       /** A duplicate is reported against every copy after the first. */
       readonly kind: 'blank' | 'too-long' | 'duplicate';
     }
@@ -208,7 +214,7 @@ export interface HeatmapOptions {
    * The roster index of a participant to leave out, so their response isn't counted: on the
    * entry screen, the heatmap counts only the other participants' responses.
    */
-  readonly except?: number;
+  readonly except?: RosterIndex;
 }
 
 /**
@@ -243,10 +249,18 @@ function heatLevel(free: number, counted: number): HeatLevel {
   return 4;
 }
 
-/** A participant by their place on the roster (0 is the host) and their name. */
+/** A participant by their place on the roster and their name. */
 export interface RosterEntry {
-  readonly index: number;
+  readonly index: RosterIndex;
   readonly name: string;
+}
+
+/** The host: the participant who created the event, always first on the roster. */
+export function host(event: EventValue): Participant {
+  const participant = event.participants[HOST];
+  // The event rules ask for at least two participants, so only a broken event has none.
+  if (participant === undefined) throw new RangeError('The event has no participants');
+  return participant;
 }
 
 /** The participants with no response yet, in roster order. */
@@ -266,21 +280,21 @@ export type SubmitResponseResult =
   | { readonly ok: false; readonly reason: 'already-responded' | 'not-on-roster' };
 
 /**
- * Returns a new event in which the participant at `index` on the roster has `response`,
- * which may be empty. A response is locked once submitted, so a participant who already has
- * one is refused. The event passed in is left unchanged, and the response is copied.
+ * Returns a new event in which the participant at `rosterIndex` has `response`, which may
+ * be empty. A response is locked once submitted, so a participant who already has one is
+ * refused. The event passed in is left unchanged, and the response is copied.
  */
 export function submitResponse(
   event: EventValue,
-  index: number,
+  rosterIndex: RosterIndex,
   response: Response,
 ): SubmitResponseResult {
-  const participant = event.participants[index];
+  const participant = event.participants[rosterIndex];
   if (participant === undefined) return { ok: false, reason: 'not-on-roster' };
   if (participant.response !== null) return { ok: false, reason: 'already-responded' };
 
   const participants = event.participants.map((other, i) =>
-    i === index ? { name: other.name, response: new Set(response) } : other,
+    i === rosterIndex ? { name: other.name, response: new Set(response) } : other,
   );
   return { ok: true, event: { ...event, participants } };
 }

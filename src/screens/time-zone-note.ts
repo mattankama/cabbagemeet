@@ -1,4 +1,4 @@
-import { differsFromHostTimeZone, type EventValue } from '../event/event';
+import { differsFromHostTimeZone, type EventValue, host } from '../event/event';
 import './time-zone-note.css';
 
 /** The device's time zone, by its IANA name. */
@@ -46,12 +46,12 @@ function clockIcon(): SVGSVGElement {
 export function timeZoneNote(event: EventValue): readonly HTMLElement[] {
   if (!differsFromHostTimeZone(event, deviceTimeZone())) return [];
 
-  const host = document.createElement('bdi');
-  host.textContent = event.participants[0]?.name ?? '';
+  const hostName = document.createElement('bdi');
+  hostName.textContent = host(event).name;
   const text = document.createElement('p');
   text.append(
     `These times are in ${timeZoneName(event.timeZone)}, `,
-    host,
+    hostName,
     "'s time zone, not yours.",
   );
   const note = document.createElement('div');

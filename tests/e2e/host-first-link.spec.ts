@@ -65,7 +65,7 @@ test('a valid form opens the entry screen for the host, with no event link yet',
   // There's no event link until the host submits; the screen is named in history.state.
   expect(page.url()).toBe(formUrl);
   expect(new URL(page.url()).hash).toBe('');
-  expect(await page.evaluate(() => history.state)).toEqual({ screen: 'entry', participant: 0 });
+  expect(await page.evaluate(() => history.state)).toEqual({ screen: 'entry', rosterIndex: 0 });
 });
 
 /** The form's fields, expected to hold what `fillForm` typed. */

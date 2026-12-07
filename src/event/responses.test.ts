@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { type EventValue, isComplete, pendingParticipants, submitResponse } from './event';
+import {
+  type EventValue,
+  HOST,
+  host,
+  isComplete,
+  pendingParticipants,
+  submitResponse,
+} from './event';
 
 const event: EventValue = {
   title: 'Dinner',
@@ -13,6 +20,13 @@ const event: EventValue = {
     { name: 'Dara', response: null },
   ],
 };
+
+describe('the host', () => {
+  test('is the first participant on the roster', () => {
+    expect(host(event)).toBe(event.participants[0]);
+    expect(event.participants[HOST]?.name).toBe('Ana');
+  });
+});
 
 describe('pending participants', () => {
   test('are the participants with no response yet, in roster order', () => {
