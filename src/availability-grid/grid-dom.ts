@@ -74,6 +74,20 @@ export function showSlot(cell: HTMLElement, slot: GridSlot | undefined) {
   cell.setAttribute('aria-label', slot?.label ?? '');
 }
 
+/**
+ * Shows whether a slot is highlighted, and where it sits in its run of highlighted slots:
+ * the run's outline goes down the sides of each of its slots, and across the top of the
+ * first and the bottom of the last.
+ */
+export function showHighlighted(
+  cell: HTMLElement,
+  run: { first: boolean; last: boolean } | undefined,
+) {
+  if (run === undefined) delete cell.dataset.highlight;
+  else if (run.first && run.last) cell.dataset.highlight = 'only';
+  else cell.dataset.highlight = run.first ? 'first' : run.last ? 'last' : 'middle';
+}
+
 export interface GridDom {
   /** The grid's own element, the one mounted into the container. */
   root: HTMLElement;

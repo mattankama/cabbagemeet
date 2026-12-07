@@ -195,6 +195,8 @@
     background-clip: padding-box;
     background-color: var(--ag-heat);
     -webkit-tap-highlight-color: transparent;
+    /* A highlight's dimming fades (see the end of this file). */
+    transition: opacity var(--motion-fast) var(--ease-standard);
   }
 
   /*
@@ -317,5 +319,49 @@
     .availability-grid[data-mode="entry"] .availability-grid__head {
       touch-action: pan-y pinch-zoom;
     }
+  }
+
+  /*
+   * A highlight (Results: the time range hovered, focused or tapped). Every other slot
+   * dims, and each run of highlighted slots is outlined as one, 2px wide and 1px outside
+   * the tiles. Each slot draws its part: both sides, plus the top of the run's first slot
+   * and the bottom of its last. The slot's padding box is its tile, so the sides reach
+   * 1px past it to meet the next slot's across the gap.
+   */
+  .availability-grid[data-highlight] .availability-grid__slot:not([data-highlight]) {
+    opacity: var(--slot-dim-opacity);
+  }
+  .availability-grid__slot[data-highlight] {
+    position: relative;
+    z-index: 1;
+  }
+  .availability-grid__slot[data-highlight]::after {
+    --ag-outline-radius: calc(var(--radius-slot) + 3px);
+    content: "";
+    position: absolute;
+    inset: -1px -3px;
+    border: 2px solid var(--color-range-outline);
+    border-block-width: 0;
+    pointer-events: none;
+  }
+  .availability-grid__slot:is([data-highlight="first"], [data-highlight="only"])::after {
+    top: -3px;
+    border-top-width: 2px;
+    border-start-start-radius: var(--ag-outline-radius);
+    border-start-end-radius: var(--ag-outline-radius);
+  }
+  .availability-grid__slot:is([data-highlight="last"], [data-highlight="only"])::after {
+    bottom: -3px;
+    border-bottom-width: 2px;
+    border-end-start-radius: var(--ag-outline-radius);
+    border-end-end-radius: var(--ag-outline-radius);
+  }
+  /*
+   * Like a focused slot's row, the rows of a run paint over the rows after them, or
+   * those would cover its outline when the dates page.
+   */
+  .availability-grid__row:has(.availability-grid__slot[data-highlight]) {
+    position: relative;
+    z-index: 1;
   }
 }

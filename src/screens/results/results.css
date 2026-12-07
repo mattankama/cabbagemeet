@@ -56,6 +56,22 @@
       border-color var(--motion-fast) var(--ease-standard);
   }
 
+  @media (hover: hover) {
+    .results__range:hover {
+      background-color: var(--color-hover);
+    }
+  }
+
+  /* The time range tapped keeps a fill, so it still shows while the mouse is elsewhere. */
+  .results__range[aria-pressed="true"] {
+    background-color: var(--color-pressed);
+  }
+
+  /* The time range the heatmap brings out: its edge matches the outline on the heatmap. */
+  .results__range[data-highlighted] {
+    border-color: var(--color-range-outline);
+  }
+
   .results__date {
     grid-area: date;
     font-weight: var(--weight-semibold);

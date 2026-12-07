@@ -12,7 +12,7 @@ import {
   slotsPerDate,
   type TimeWindow,
 } from '../event/event';
-import { buildGridDom, showSlot } from './grid-dom';
+import { buildGridDom, showHighlighted, showSlot } from './grid-dom';
 import { gridKeyTarget, placeOf, slotIndexAt } from './grid-keys';
 import { attachPaging, TAP_SLOP } from './paging';
 import { attachPainting } from './painting';
@@ -65,7 +65,14 @@ export type AvailabilityGridInput = ReadOnlyGridInput | EntryGridInput;
  * What can change on a mounted grid. Its dates, time window and mode are fixed, and on
  * the entry grid your selection changes only by painting.
  */
-export type AvailabilityGridUpdate = Partial<Pick<GridInputBase, 'label' | 'slots'>>;
+export interface AvailabilityGridUpdate extends Partial<Pick<GridInputBase, 'label' | 'slots'>> {
+  /**
+   * The slots to bring out, such as a time range on Results: each run of back-to-back
+   * slots in it is outlined as one, and every other slot dims. Empty, nothing is outlined
+   * or dimmed, as when the grid mounts.
+   */
+  highlight?: ReadonlySet<SlotIndex>;
+}
 
 /** A mounted grid. */
 export interface AvailabilityGrid {
@@ -282,6 +289,21 @@ export function mountAvailabilityGrid(
           if (cell && slot !== before[index]) showSlot(cell, slot);
         });
         showTooltip();
+      }
+      if (changes.highlight !== undefined) {
+        const highlight = changes.highlight;
+        dom.root.toggleAttribute('data-highlight', highlight.size > 0);
+        dom.slots.forEach((cell, index) => {
+          if (!highlight.has(index)) {
+            showHighlighted(cell, undefined);
+            return;
+          }
+          // A run of slots stays within its date.
+          const { slot } = placeOf(index, perDate);
+          const above = slot > 0 && highlight.has(index - 1);
+          const below = slot < perDate - 1 && highlight.has(index + 1);
+          showHighlighted(cell, { first: !above, last: !below });
+        });
       }
     },
     showDate(date) {

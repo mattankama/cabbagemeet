@@ -2,7 +2,7 @@ import {
   type AvailabilityGrid,
   mountAvailabilityGrid,
 } from '../../availability-grid/availability-grid';
-import type { EventValue } from '../../event/event';
+import type { EventValue, SlotIndex } from '../../event/event';
 import { bestTimeRanges, type TimeRange } from '../../results/results';
 import { heatmapSlots, isolate } from '../heatmap-slots';
 import { clockTime, dateName } from '../host-clock';
@@ -31,6 +31,7 @@ function rangeButton(range: TimeRange): HTMLButtonElement {
 
   const button = element('button', 'results__range');
   button.type = 'button';
+  button.setAttribute('aria-pressed', 'false');
   button.setAttribute(
     'aria-label',
     `${date}, ${start} to ${end}, ${count}${cant ? ` · ${cant}` : ''}`,
@@ -42,6 +43,72 @@ function rangeButton(range: TimeRange): HTMLButtonElement {
   );
   if (cant) button.append(element('span', 'results__cant', cant));
   return button;
+}
+
+/** Every slot of a time range. */
+function slotsOf({ firstSlot, lastSlot }: TimeRange): ReadonlySet<SlotIndex> {
+  return new Set(Array.from({ length: lastSlot - firstSlot + 1 }, (_, n) => firstSlot + n));
+}
+
+/**
+ * Highlights a time range on the heatmap while it's hovered with the mouse or has keyboard
+ * focus, or after it's tapped: the heatmap outlines its slots, dims the others, and pages
+ * to its date. A tap keeps the highlight until the same time range or another one is
+ * tapped. The mouse wins over keyboard focus, and either over the time range tapped.
+ */
+function attachHighlighting(
+  ranges: readonly TimeRange[],
+  buttons: readonly HTMLButtonElement[],
+  grid: AvailabilityGrid,
+) {
+  let tapped: number | undefined;
+  let hovered: number | undefined;
+  let focused: number | undefined;
+  let shown: number | undefined;
+
+  const show = () => {
+    const next = hovered ?? focused ?? tapped;
+    if (next === shown) return;
+    shown = next;
+    buttons.forEach((button, index) => {
+      button.toggleAttribute('data-highlighted', index === shown);
+    });
+    const range = shown === undefined ? undefined : ranges[shown];
+    grid.update({ highlight: range ? slotsOf(range) : new Set() });
+    if (range) grid.showDate(range.date);
+  };
+
+  buttons.forEach((button, index) => {
+    button.addEventListener('click', () => {
+      tapped = tapped === index ? undefined : index;
+      buttons.forEach((other, at) => {
+        other.setAttribute('aria-pressed', String(at === tapped));
+      });
+      show();
+    });
+    button.addEventListener('pointerenter', (event) => {
+      if (event.pointerType !== 'mouse') return;
+      hovered = index;
+      show();
+    });
+    button.addEventListener('pointerleave', (event) => {
+      if (event.pointerType !== 'mouse' || hovered !== index) return;
+      hovered = undefined;
+      show();
+    });
+    // Keyboard focus only: a tap may focus the button too, and a second tap must still
+    // put the highlight away.
+    button.addEventListener('focus', () => {
+      if (!button.matches(':focus-visible')) return;
+      focused = index;
+      show();
+    });
+    button.addEventListener('blur', () => {
+      if (focused !== index) return;
+      focused = undefined;
+      show();
+    });
+  });
 }
 
 /**
@@ -60,6 +127,7 @@ export function resultsScreen(event: EventValue): Screen {
       const heading = element('h2', 'results__heading', 'Best times');
       heading.id = 'results-best-times';
       const ranges = bestTimeRanges(event);
+      const buttons = ranges.map(rangeButton);
       const ranking = element('section', 'results__ranking');
       ranking.append(heading);
       if (ranges.length === 0) {
@@ -67,9 +135,9 @@ export function resultsScreen(event: EventValue): Screen {
       } else {
         const list = element('ol', 'results__ranges');
         list.setAttribute('aria-labelledby', heading.id);
-        for (const range of ranges) {
+        for (const button of buttons) {
           const item = element('li');
-          item.append(rangeButton(range));
+          item.append(button);
           list.append(item);
         }
         ranking.append(list);
@@ -91,6 +159,7 @@ export function resultsScreen(event: EventValue): Screen {
         mode: 'read-only',
         slots: heatmapSlots(event),
       });
+      attachHighlighting(ranges, buttons, grid);
     },
     dispose() {
       grid?.dispose();
