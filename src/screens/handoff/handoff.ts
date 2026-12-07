@@ -45,7 +45,7 @@ function sendItBack(event: EventValue): HTMLElement[] {
   return [heading, instruction];
 }
 
-/** "See results", for whoever wants to see the outcome now. */
+/** "See results", for whoever wants to see Results now. */
 function seeResults(onSeeResults: (() => void) | undefined): HTMLElement {
   const button = element('button', 'handoff__see-results', 'See results');
   button.type = 'button';

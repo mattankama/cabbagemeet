@@ -26,7 +26,7 @@ const brokenLinkHeading = page.getByRole('heading', {
   level: 1,
   name: 'This link is damaged or incomplete.',
 });
-const truncatedLink = `#${v1Fixtures.partlyAnswered.payload.slice(0, -6)}`;
+const truncatedLink = `#${v1Fixtures.someResponses.payload.slice(0, -6)}`;
 
 test('an empty hash shows the create-event screen', async () => {
   clearHash();

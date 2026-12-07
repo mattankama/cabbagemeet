@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { v1Fixtures } from '../../src/event-link/fixtures-v1';
 
-const { partlyAnswered, emptyResponse, complete, worstCase } = v1Fixtures;
+const { someResponses, emptyResponse, complete, worstCase } = v1Fixtures;
 
 /** Opens another link in the same tab, as pasting it into the address bar does. */
 async function openInSameTab(page: Page, payload: string) {
@@ -13,7 +13,7 @@ async function openInSameTab(page: Page, payload: string) {
 const mainHeading = (page: Page) => page.getByRole('heading', { level: 1 });
 
 test('a second event link opened in the same tab switches to that event', async ({ page }) => {
-  await page.goto(`./#${partlyAnswered.payload}`);
+  await page.goto(`./#${someResponses.payload}`);
   await expect(mainHeading(page)).toHaveText('Team lunch');
 
   await openInSameTab(page, emptyResponse.payload);
@@ -46,7 +46,7 @@ test('when links change quickly, the latest one shows, however long the others t
       }
     };
   });
-  await page.goto(`./#${partlyAnswered.payload}`);
+  await page.goto(`./#${someResponses.payload}`);
   await expect(mainHeading(page)).toHaveText('Team lunch');
 
   // The worst-case link is compressed, so it takes longer to read than the next one.
@@ -69,7 +69,7 @@ test('when links change quickly, the latest one shows, however long the others t
 test('on every screen change, focus moves to the main heading and the document title follows', async ({
   page,
 }) => {
-  await page.goto(`./#${partlyAnswered.payload}`);
+  await page.goto(`./#${someResponses.payload}`);
   await expect(page).toHaveTitle('Team lunch · CabbageMeet');
 
   await openInSameTab(page, emptyResponse.payload);
@@ -77,7 +77,7 @@ test('on every screen change, focus moves to the main heading and the document t
   await expect(mainHeading(page)).toBeFocused();
   await expect(page).toHaveTitle('Coffee · CabbageMeet');
 
-  await openInSameTab(page, partlyAnswered.payload.slice(0, -6));
+  await openInSameTab(page, someResponses.payload.slice(0, -6));
   await expect(mainHeading(page)).toHaveText('This link is damaged or incomplete.');
   await expect(mainHeading(page)).toBeFocused();
   await expect(page).toHaveTitle('CabbageMeet');
@@ -119,7 +119,7 @@ async function animationsWhileOpening(page: Page, payload: string): Promise<stri
 
 test('a screen change plays a View Transition timed by the motion tokens', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto(`./#${partlyAnswered.payload}`);
+  await page.goto(`./#${someResponses.payload}`);
   await expect(mainHeading(page)).toHaveText('Team lunch');
 
   const animations = await animationsWhileOpening(page, emptyResponse.payload);
@@ -132,7 +132,7 @@ test('a screen change plays a View Transition timed by the motion tokens', async
 
 test('under reduced motion, a screen change is instant', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto(`./#${partlyAnswered.payload}`);
+  await page.goto(`./#${someResponses.payload}`);
   await expect(mainHeading(page)).toHaveText('Team lunch');
 
   const animations = await animationsWhileOpening(page, emptyResponse.payload);

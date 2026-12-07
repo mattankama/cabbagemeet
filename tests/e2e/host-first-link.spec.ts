@@ -184,7 +184,7 @@ test('Back from the handoff screen shows the event page of the new event link, a
   page,
 }) => {
   // The tab was on another event link before, so Back can step past the new one.
-  await page.goto(`./#${v1Fixtures.partlyAnswered.payload}`);
+  await page.goto(`./#${v1Fixtures.someResponses.payload}`);
   await page.goto('./');
   const historyLength = () => page.evaluate(() => history.length);
   const before = await historyLength();

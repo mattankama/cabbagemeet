@@ -4,12 +4,12 @@ import { v1Fixtures } from '../../src/event-link/fixtures-v1';
 // Dates and times follow the device locale, so the tests fix it.
 test.use({ locale: 'en-US' });
 
-const { partlyAnswered } = v1Fixtures;
+const { someResponses } = v1Fixtures;
 
 test("a link that isn't complete opens the event page: the title, the pending names and the heatmap", async ({
   page,
 }) => {
-  await page.goto(`./#${partlyAnswered.payload}`);
+  await page.goto(`./#${someResponses.payload}`);
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Team lunch');
   const names = page.getByRole('list', { name: 'Pick your name' }).getByRole('button');
@@ -26,7 +26,7 @@ test("a link that isn't complete opens the event page: the title, the pending na
 const isolated = (name: string) => `\u2068${name}\u2069`;
 
 test("tapping a heatmap slot shows how many are free and who can't make it", async ({ page }) => {
-  await page.goto(`./#${partlyAnswered.payload}`);
+  await page.goto(`./#${someResponses.payload}`);
   const firstSlot = page.getByRole('gridcell', {
     name: /^Monday, February 1, 11:00 AM to 11:30 AM,/,
   });
@@ -39,7 +39,7 @@ test("tapping a heatmap slot shows how many are free and who can't make it", asy
 });
 
 test('hovering a slot, or focusing it with the keyboard, shows the same text', async ({ page }) => {
-  await page.goto(`./#${partlyAnswered.payload}`);
+  await page.goto(`./#${someResponses.payload}`);
 
   await page.getByRole('gridcell', { name: /^Tuesday, February 2, 11:00 AM to 11:30 AM,/ }).hover();
   await expect(
@@ -61,7 +61,7 @@ test('hovering a slot, or focusing it with the keyboard, shows the same text', a
 test("each slot's accessible name gives its date, time, count and who can't make it", async ({
   page,
 }) => {
-  await page.goto(`./#${partlyAnswered.payload}`);
+  await page.goto(`./#${someResponses.payload}`);
 
   const slots = page.getByRole('grid', { name: 'Responses so far' }).getByRole('gridcell');
   await expect(slots).toHaveCount(12);
@@ -108,7 +108,7 @@ test('the title and the names each take their own text direction', async ({ page
 });
 
 test('with no responses yet, the caption counts none and each slot says so', async ({ page }) => {
-  await page.goto(`./#${v1Fixtures.notAnsweredYet.payload}`);
+  await page.goto(`./#${v1Fixtures.noResponsesYet.payload}`);
 
   await expect(page.getByText('0 of 3 have responded', { exact: true })).toBeVisible();
   await expect(page.getByRole('gridcell').first()).toHaveAccessibleName(
@@ -127,7 +127,7 @@ test.describe('on a device far from the host', () => {
   test.use({ timezoneId: 'Pacific/Kiritimati' }); // UTC+14, the host is in London
 
   test("slots show the host's clock times, never converted", async ({ page }) => {
-    await page.goto(`./#${partlyAnswered.payload}`);
+    await page.goto(`./#${someResponses.payload}`);
 
     await expect(page.getByRole('gridcell').first()).toHaveAccessibleName(
       /^Monday, February 1, 11:00 AM to 11:30 AM,/,
@@ -139,7 +139,7 @@ test.describe('in a locale with day-first dates and a 24-hour clock', () => {
   test.use({ locale: 'en-GB' });
 
   test('slot names follow the device locale', async ({ page }) => {
-    await page.goto(`./#${partlyAnswered.payload}`);
+    await page.goto(`./#${someResponses.payload}`);
 
     await expect(page.getByRole('gridcell').first()).toHaveAccessibleName(
       `Monday 1 February, 11:00 to 11:30, 1 of 2 free · can't: ${isolated('Ben')}`,

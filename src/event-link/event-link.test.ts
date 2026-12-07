@@ -70,15 +70,14 @@ describe.each(Object.entries(v1Fixtures))('the frozen v1 fixture %s', (_, { payl
 
 describe('the v1 fixtures, by name', () => {
   const pendingNames = (event: EventValue) => pendingParticipants(event).map(({ name }) => name);
-  const { notAnsweredYet, partlyAnswered, complete, emptyResponse, nobodyFreeAnywhere } =
-    v1Fixtures;
+  const { noResponsesYet, someResponses, complete, emptyResponse, nobodyFreeAnywhere } = v1Fixtures;
 
-  test('notAnsweredYet has every participant pending', () => {
-    expect(pendingNames(notAnsweredYet.event)).toEqual(['Ana', 'Ben', 'Chloé']);
+  test('noResponsesYet has every participant pending', () => {
+    expect(pendingNames(noResponsesYet.event)).toEqual(['Ana', 'Ben', 'Chloé']);
   });
 
-  test('partlyAnswered has the host and one other answered, and two pending', () => {
-    expect(pendingNames(partlyAnswered.event)).toEqual(['Chloé', 'Dev']);
+  test('someResponses has the host and one other responded, and two pending', () => {
+    expect(pendingNames(someResponses.event)).toEqual(['Chloé', 'Dev']);
   });
 
   test('complete and nobodyFreeAnywhere are complete, and no other fixture but the worst case is', () => {
@@ -110,7 +109,7 @@ describe('the v1 fixtures, by name', () => {
     expect(bestTimeRanges(nobodyFreeAnywhere.event)).toEqual([]);
   });
 
-  test('emptyResponse has a participant who answered free at none of the times', () => {
+  test('emptyResponse has a participant who responded free at none of the times', () => {
     expect(emptyResponse.event.participants[1]).toEqual({ name: 'Ben', response: new Set() });
   });
 
@@ -122,7 +121,7 @@ describe('the v1 fixtures, by name', () => {
 describe('the realistic worst case', () => {
   const { payload, event } = v1Fixtures.worstCase;
 
-  test('has 20 participants, all answered, 14 dates of 48 slots and the longest names', () => {
+  test('has 20 participants, all responded, 14 dates of 48 slots and the longest names', () => {
     expect(event.participants).toHaveLength(20);
     expect(event.participants.every(({ response }) => response !== null)).toBe(true);
     expect(event.dates).toHaveLength(14);

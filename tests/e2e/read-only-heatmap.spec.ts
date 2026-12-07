@@ -15,7 +15,7 @@ const isolated = (name: string) => `\u2068${name}\u2069`;
 
 /**
  * Twelve dates from Tuesday 1 June 2027, 9:00 to 11:00 (four slots a date), with Ben still
- * to answer. On Monday 7 June, the seventh date, Ana is free all morning and Chloé only at
+ * to respond. On Monday 7 June, the seventh date, Ana is free all morning and Chloé only at
  * 9:00.
  */
 const TWELVE_DATES: EventValue = {

@@ -4,16 +4,16 @@ import { v1Fixtures } from '../../src/event-link/fixtures-v1';
 // Dates and times follow the device locale, so the tests fix it.
 test.use({ locale: 'en-US' });
 
-const { complete, emptyResponse, partlyAnswered } = v1Fixtures;
+const { complete, emptyResponse, someResponses } = v1Fixtures;
 
 const eventLinkField = (page: Page) => page.getByRole('textbox', { name: 'Event link' });
 
 /**
  * Opens the handoff screen the way a participant reaches it: Chloé picks her name on a
- * partly answered event, marks one slot and submits. Returns the new event link.
+ * event some have responded to, marks one slot and submits. Returns the new event link.
  */
 async function openHandoff(page: Page): Promise<string> {
-  await page.goto(`./#${partlyAnswered.payload}`);
+  await page.goto(`./#${someResponses.payload}`);
   await page
     .getByRole('list', { name: 'Pick your name' })
     .getByRole('button', { name: 'Chloé' })
