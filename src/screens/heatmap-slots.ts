@@ -4,6 +4,8 @@
  */
 import type { GridSlot } from '../availability-grid/availability-grid';
 import {
+  clockTime,
+  dateName,
   type EventValue,
   type HeatmapOptions,
   heatmap,
@@ -11,7 +13,6 @@ import {
   type SlotHeat,
   slotsPerDate,
 } from '../event/event';
-import { clockTime, dateName } from './host-clock';
 
 /**
  * A name inside a sentence, between Unicode isolates (the plain-text `dir="auto"`), so a

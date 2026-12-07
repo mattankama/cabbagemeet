@@ -1,4 +1,5 @@
 import {
+  clockTime,
   createEvent,
   DEFAULT_TIME_WINDOW,
   type EventProblem,
@@ -12,7 +13,6 @@ import {
   type TimeWindow,
 } from '../../event/event';
 import { mountMonthCalendar } from '../../month-calendar/month-calendar';
-import { clockTime } from '../host-clock';
 import type { Screen } from '../screen';
 import { byteLimitedInput } from './byte-limited-input';
 import './create-event.css';

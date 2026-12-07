@@ -8,44 +8,27 @@
  * on screen, beside the row's header. Paging slides every strip by one shared offset,
  * while the row headers (the corner and the time gutter) stay put.
  */
-import { SLOT_MINUTES, slotsPerDate } from '../event/event';
+import {
+  clockTime,
+  dateName,
+  hourLabel,
+  type IsoDate,
+  SLOT_MINUTES,
+  slotsPerDate,
+  utcDate,
+} from '../event/event';
 import type { AvailabilityGridInput, GridSlot } from './availability-grid';
 
 /**
- * Dates and times are calendar values, never converted between time zones: each is a
- * UTC instant, formatted in UTC.
+ * A date header's short formats, in the device locale: "Tue" over "8". Dates are calendar
+ * values, never converted between time zones, so each is formatted in UTC.
  */
-export function utcDate(isoDate: string): Date {
-  const [year = 0, month = 1, day = 1] = isoDate.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day));
-}
-
-const utcTime = (minutes: number) => new Date(Date.UTC(2000, 0, 1, 0, minutes));
-
-/**
- * The grid's date and time formats, in the device locale. The gutter follows the
- * locale's clock: "9 AM" where it uses 12-hour time, "09:00" where it doesn't.
- */
-function deviceFormats() {
+function headerFormats() {
   const formatter = (options: Intl.DateTimeFormatOptions) => {
     const format = new Intl.DateTimeFormat(undefined, { ...options, timeZone: 'UTC' });
-    return (date: Date) => format.format(date);
+    return (date: IsoDate) => format.format(utcDate(date));
   };
-  const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions();
-  const twelveHour = clock.hourCycle === 'h11' || clock.hourCycle === 'h12';
-  const clockTime: Intl.DateTimeFormatOptions = twelveHour
-    ? { hour: 'numeric', minute: '2-digit' }
-    : { hour: '2-digit', minute: '2-digit' };
-  return {
-    /** "Tuesday, December 8": a date header's accessible name. */
-    date: formatter({ weekday: 'long', month: 'long', day: 'numeric' }),
-    weekday: formatter({ weekday: 'short' }),
-    day: formatter({ day: 'numeric' }),
-    /** "9:30 AM" or "09:30": a time header's accessible name. */
-    time: formatter(clockTime),
-    /** "9 AM" or "09:00": the gutter's label on the hour. */
-    hour: formatter(twelveHour ? { hour: 'numeric' } : clockTime),
-  };
+  return { weekday: formatter({ weekday: 'short' }), day: formatter({ day: 'numeric' }) };
 }
 
 function element(
@@ -107,7 +90,7 @@ export interface GridDom {
 }
 
 export function buildGridDom(input: AvailabilityGridInput): GridDom {
-  const format = deviceFormats();
+  const format = headerFormats();
   const root = element('div', 'availability-grid', { 'data-mode': input.mode });
   root.style.setProperty('--ag-dates', String(input.dates.length));
   const grid = element('div', 'availability-grid__grid', {
@@ -125,11 +108,11 @@ export function buildGridDom(input: AvailabilityGridInput): GridDom {
   const corner = element('div', 'availability-grid__corner', { role: 'columnheader' });
   headerRow.append(corner);
   const { window: dateWindow, strip: dateStrip } = addDates(headerRow);
-  for (const isoDate of input.dates) {
-    const date = utcDate(isoDate);
+  for (const date of input.dates) {
+    // Its accessible name is the date in full: "Tuesday, December 8".
     const header = element('div', 'availability-grid__date', {
       role: 'columnheader',
-      'aria-label': format.date(date),
+      'aria-label': dateName(date),
     });
     header.append(
       element('span', 'availability-grid__weekday', {}, format.weekday(date)),
@@ -145,15 +128,15 @@ export function buildGridDom(input: AvailabilityGridInput): GridDom {
   const slots: HTMLElement[] = [];
   for (let slot = 0; slot < perDate; slot++) {
     const minutes = input.timeWindow.start * 60 + slot * SLOT_MINUTES;
-    const time = utcTime(minutes);
-    // The gutter is labelled on the hour; every row header has the full time as its name.
-    const label = minutes % 60 === 0 ? format.hour(time) : '';
+    // The gutter is labelled on the hour ("9 AM"); every row header has the full time
+    // ("9:30 AM") as its name.
+    const label = minutes % 60 === 0 ? hourLabel(minutes) : '';
     const row = element('div', 'availability-grid__row', { role: 'row' });
     row.append(
       element(
         'div',
         'availability-grid__time',
-        { role: 'rowheader', 'aria-label': format.time(time) },
+        { role: 'rowheader', 'aria-label': clockTime(minutes) },
         label,
       ),
     );

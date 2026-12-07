@@ -4,7 +4,7 @@
  * nothing from `screens/` or `app/`.
  */
 import { createRovingFocus } from '../availability-grid/roving-focus';
-import { type IsoDate, MAX_DATES } from '../event/event';
+import { type IsoDate, MAX_DATES, utcDate } from '../event/event';
 import {
   addDays,
   addMonths,
@@ -12,7 +12,6 @@ import {
   firstOf,
   type IsoMonth,
   monthOf,
-  utcDate,
   weekdayOf,
 } from './calendar-dates';
 import { calendarKeyTarget } from './calendar-keys';

@@ -13,8 +13,8 @@
  *   `--ag-drag` while a finger pulls), with one CSS transition on `transform`. Reduced
  *   motion makes it instant.
  */
-import type { IsoDate } from '../event/event';
-import { type GridDom, utcDate } from './grid-dom';
+import { type IsoDate, utcDate } from '../event/event';
+import type { GridDom } from './grid-dom';
 
 /** px: below this, the dates page instead of all showing at once. */
 const MIN_COLUMN = 44;

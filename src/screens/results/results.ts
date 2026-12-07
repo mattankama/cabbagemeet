@@ -2,11 +2,10 @@ import {
   type AvailabilityGrid,
   mountAvailabilityGrid,
 } from '../../availability-grid/availability-grid';
-import type { EventValue, SlotIndex } from '../../event/event';
+import { clockTime, dateName, type EventValue, type SlotIndex } from '../../event/event';
 import { bestTimeRanges, type TimeRange } from '../../results/results';
 import { eventLinkField } from '../event-link-field';
 import { heatmapSlots, isolate } from '../heatmap-slots';
-import { clockTime, dateName } from '../host-clock';
 import type { Screen } from '../screen';
 import { timeZoneNote } from '../time-zone-note';
 import './results.css';

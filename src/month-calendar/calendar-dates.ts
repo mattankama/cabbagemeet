@@ -2,16 +2,10 @@
  * Calendar arithmetic on `IsoDate`s. A date is a calendar value, never an instant: each
  * is read as midnight UTC and formatted in UTC, so no time zone can shift it.
  */
-import type { IsoDate } from '../event/event';
+import { type IsoDate, utcDate } from '../event/event';
 
 /** A month of the calendar, as `YYYY-MM`. */
 export type IsoMonth = string;
-
-/** Midnight UTC on a date. */
-export function utcDate(date: IsoDate): Date {
-  const [year = 0, month = 1, day = 1] = date.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day));
-}
 
 const pad = (value: number, length = 2) => String(value).padStart(length, '0');
 
