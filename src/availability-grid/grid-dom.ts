@@ -20,6 +20,7 @@ import {
   utcDate,
 } from '../event/event';
 import type { AvailabilityGridInput, GridSlot } from './availability-grid';
+import { slotIndexAt } from './grid-keys';
 
 /**
  * A date header's short formats, in the device locale: "Tue" over "8". Dates are calendar
@@ -74,7 +75,7 @@ export interface GridDom {
   head: HTMLElement;
   /** The row group that holds the slots. */
   body: HTMLElement;
-  /** The slot cells, indexed `date * slotsPerDate + slot` like the input's slots. */
+  /** The slot cells, indexed by `SlotIndex` like the input's slots. */
   slots: HTMLElement[];
 }
 
@@ -117,8 +118,8 @@ export function buildGridDom(input: AvailabilityGridInput): GridDom {
   const body = element('div', { class: 'availability-grid__body', role: 'rowgroup' });
   const perDate = slotsPerDate(input.timeWindow);
   const slots: HTMLElement[] = [];
-  for (let slot = 0; slot < perDate; slot++) {
-    const minutes = input.timeWindow.start * 60 + slot * SLOT_MINUTES;
+  for (let slotInDate = 0; slotInDate < perDate; slotInDate++) {
+    const minutes = input.timeWindow.start * 60 + slotInDate * SLOT_MINUTES;
     // The gutter is labelled on the hour ("9 AM"); every row header has the full time
     // ("9:30 AM") as its name.
     const label = minutes % 60 === 0 ? hourLabel(minutes) : '';
@@ -131,8 +132,8 @@ export function buildGridDom(input: AvailabilityGridInput): GridDom {
       ),
     );
     const { strip } = addDates(row);
-    input.dates.forEach((_, date) => {
-      const index = date * perDate + slot;
+    input.dates.forEach((_, dateIndex) => {
+      const index = slotIndexAt({ dateIndex, slotInDate }, perDate);
       const cell = element('div', {
         class: 'availability-grid__slot',
         role: 'gridcell',

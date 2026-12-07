@@ -62,14 +62,23 @@ export function createDragMachine(selection: Selection, slotsPerDate: number): D
     // Every slot in either rectangle: those in the new one take the drag's value, the
     // others go back to their state before the drag.
     const either = bounds(
-      { date: Math.min(before.date0, after.date0), slot: Math.min(before.slot0, after.slot0) },
-      { date: Math.max(before.date1, after.date1), slot: Math.max(before.slot1, after.slot1) },
+      {
+        dateIndex: Math.min(before.date0, after.date0),
+        slotInDate: Math.min(before.slot0, after.slot0),
+      },
+      {
+        dateIndex: Math.max(before.date1, after.date1),
+        slotInDate: Math.max(before.slot1, after.slot1),
+      },
     );
-    for (let date = either.date0; date <= either.date1; date++) {
-      for (let slot = either.slot0; slot <= either.slot1; slot++) {
-        const index = indexOf({ date, slot });
+    for (let dateIndex = either.date0; dateIndex <= either.date1; dateIndex++) {
+      for (let slotInDate = either.slot0; slotInDate <= either.slot1; slotInDate++) {
+        const index = indexOf({ dateIndex, slotInDate });
         const inside =
-          date >= after.date0 && date <= after.date1 && slot >= after.slot0 && slot <= after.slot1;
+          dateIndex >= after.date0 &&
+          dateIndex <= after.date1 &&
+          slotInDate >= after.slot0 &&
+          slotInDate <= after.slot1;
         const value = inside ? drag.value : (drag.snapshot[index] ?? 0);
         if (selection[index] !== value) {
           selection[index] = value;
@@ -114,11 +123,12 @@ export function createDragMachine(selection: Selection, slotsPerDate: number): D
   };
 }
 
+/** The rectangle with corners `a` and `b`: its first and last date index and slot in the date. */
 function bounds(a: Place, b: Place) {
   return {
-    date0: Math.min(a.date, b.date),
-    date1: Math.max(a.date, b.date),
-    slot0: Math.min(a.slot, b.slot),
-    slot1: Math.max(a.slot, b.slot),
+    date0: Math.min(a.dateIndex, b.dateIndex),
+    date1: Math.max(a.dateIndex, b.dateIndex),
+    slot0: Math.min(a.slotInDate, b.slotInDate),
+    slot1: Math.max(a.slotInDate, b.slotInDate),
   };
 }

@@ -30,7 +30,7 @@ const ARROWS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
 export interface PaintingOptions {
   dom: GridDom;
   /** How many dates the event has. */
-  dates: number;
+  dateCount: number;
   slotsPerDate: number;
   /** Your selection when painting starts. */
   selection: ReadonlySet<SlotIndex>;
@@ -48,7 +48,7 @@ export interface Painting {
 }
 
 export function attachPainting(options: PaintingOptions): Painting {
-  const { dom, dates, slotsPerDate, onSelectionChange, shownDates, focus } = options;
+  const { dom, dateCount, slotsPerDate, onSelectionChange, shownDates, focus } = options;
   const selection = Uint8Array.from(dom.slots, (_, slot) => (options.selection.has(slot) ? 1 : 0));
   dom.slots.forEach((cell, slot) => {
     showSelected(cell, selection[slot] === 1);
@@ -93,8 +93,8 @@ export function attachPainting(options: PaintingOptions): Painting {
     };
     return {
       rect,
-      firstDate: first,
-      dates: count,
+      firstDateIndex: first,
+      dateCount: count,
       slotsPerDate,
       visible: {
         left: rect.left,
@@ -223,13 +223,13 @@ export function attachPainting(options: PaintingOptions): Painting {
 
       if (!event.shiftKey || !ARROWS.has(event.key)) return;
       event.preventDefault();
-      const target = gridKeyTarget(from, event, dates, slotsPerDate);
+      const target = gridKeyTarget(from, event, dateCount, slotsPerDate);
       const { first, count } = shownDates();
       const to = target && {
         ...target,
-        date: Math.min(first + count - 1, Math.max(first, target.date)),
+        dateIndex: Math.min(first + count - 1, Math.max(first, target.dateIndex)),
       };
-      if (!to || (to.date === from.date && to.slot === from.slot)) return;
+      if (!to || (to.dateIndex === from.dateIndex && to.slotInDate === from.slotInDate)) return;
       // The slot where Shift started is the rectangle's first slot.
       if (machine.pointerId === undefined) {
         step({ type: 'down', pointerId: KEYBOARD, isPrimary: true, place: from });

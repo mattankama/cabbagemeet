@@ -39,8 +39,8 @@ interface GridInputBase {
   dates: readonly IsoDate[];
   timeWindow: TimeWindow;
   /**
-   * One per slot, indexed by the event's `SlotIndex`: `date * slotsPerDate + slot`. On
-   * the entry grid, the heat counts the other participants' responses.
+   * One per slot, indexed by the event's `SlotIndex`: `dateIndex * slotsPerDate +
+   * slotInDate`. On the entry grid, the heat counts the other participants' responses.
    */
   slots: readonly GridSlot[];
 }
@@ -104,7 +104,7 @@ export function mountAvailabilityGrid(
   /** The index of the slot an event happened on, if any. */
   const slotOf = (target: EventTarget | null) => (target ? slotIndex.get(target) : undefined);
   /** The index of a slot's date. */
-  const dateOf = (index: SlotIndex) => placeOf(index, perDate).date;
+  const dateIndexOf = (index: SlotIndex) => placeOf(index, perDate).dateIndex;
   container.append(dom.root);
 
   const listening = new AbortController();
@@ -133,7 +133,7 @@ export function mountAvailabilityGrid(
     focus: (cell, index) => {
       // Focus pages with it: past a page's last date, the next page slides in as focus
       // lands on its first date.
-      paging.showDate(dateOf(index));
+      paging.showDateAt(dateIndexOf(index));
       // Not the browser's scroll, which would leave the slot under the sticky header.
       cell.focus({ preventScroll: true });
     },
@@ -145,18 +145,18 @@ export function mountAvailabilityGrid(
     dom,
     dates: input.dates,
     swipeOnSlots: input.mode === 'read-only',
-    keepInView: () => dateOf(focus.position),
+    keepInView: () => dateIndexOf(focus.position),
     onPageChange: () => {
       // The slots shown before have slid away, and their tooltips with them.
       hovered = tapped = undefined;
       // The tab stop stays on the dates on screen: on the new page's first date going
       // forwards, its last going back. Focus moves with it if it was on a slot.
       const { first, count } = paging.shownDates();
-      const { date, slot } = placeOf(focus.position, perDate);
-      if (date >= first && date < first + count) return;
-      const to = date < first ? first : first + count - 1;
+      const { dateIndex, slotInDate } = placeOf(focus.position, perDate);
+      if (dateIndex >= first && dateIndex < first + count) return;
+      const to = dateIndex < first ? first : first + count - 1;
       const focused = dom.body.contains(document.activeElement);
-      focus.moveTo(slotIndexAt({ date: to, slot }, perDate), { focus: focused });
+      focus.moveTo(slotIndexAt({ dateIndex: to, slotInDate }, perDate), { focus: focused });
     },
     onMove: () => showTooltip(),
     onSettle: () => showTooltip(),
@@ -170,7 +170,7 @@ export function mountAvailabilityGrid(
     input.mode === 'entry'
       ? attachPainting({
           dom,
-          dates: input.dates.length,
+          dateCount: input.dates.length,
           slotsPerDate: perDate,
           selection: input.selection,
           onSelectionChange: input.onSelectionChange,
@@ -299,16 +299,16 @@ export function mountAvailabilityGrid(
             return;
           }
           // A run of slots stays within its date.
-          const { slot } = placeOf(index, perDate);
-          const above = slot > 0 && highlight.has(index - 1);
-          const below = slot < perDate - 1 && highlight.has(index + 1);
+          const { slotInDate } = placeOf(index, perDate);
+          const above = slotInDate > 0 && highlight.has(index - 1);
+          const below = slotInDate < perDate - 1 && highlight.has(index + 1);
           showHighlighted(cell, { first: !above, last: !below });
         });
       }
     },
     showDate(date) {
-      const index = input.dates.indexOf(date);
-      if (index !== -1) paging.showDate(index);
+      const dateIndex = input.dates.indexOf(date);
+      if (dateIndex !== -1) paging.showDateAt(dateIndex);
     },
     dispose() {
       listening.abort();

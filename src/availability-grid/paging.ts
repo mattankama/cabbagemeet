@@ -63,7 +63,7 @@ export interface PagingOptions {
    * since a swipe on the slots paints; on a read-only grid, anywhere on it.
    */
   swipeOnSlots: boolean;
-  /** The date to keep on screen when the layout changes: the tab stop's. */
+  /** The index of the date to keep on screen when the layout changes: the tab stop's. */
   keepInView(): number;
   /** The dates on screen changed. */
   onPageChange(): void;
@@ -78,8 +78,8 @@ export interface Paging {
   shownDates(): { first: number; count: number };
   /** Whether the dates are moving: following a swipe, or sliding to a page. */
   readonly moving: boolean;
-  /** Slides to the page with a date, by index, unless it's on screen already. */
-  showDate(date: number): void;
+  /** Slides to the page with the date at `dateIndex`, unless it's on screen already. */
+  showDateAt(dateIndex: number): void;
   /** Stops listening, and takes the pager away. */
   dispose(): void;
 }
@@ -332,9 +332,9 @@ export function attachPaging(options: PagingOptions): Paging {
     get moving() {
       return moving;
     },
-    showDate(date) {
-      if (date < 0 || date >= dates.length) return;
-      const to = Math.floor(date / columns);
+    showDateAt(dateIndex) {
+      if (dateIndex < 0 || dateIndex >= dates.length) return;
+      const to = Math.floor(dateIndex / columns);
       if (to !== page) slideTo(to);
     },
     dispose() {
