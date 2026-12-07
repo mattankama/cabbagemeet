@@ -7,6 +7,7 @@ import { bestTimeRanges, type TimeRange } from '../../results/results';
 import { heatmapSlots, isolate } from '../heatmap-slots';
 import { clockTime, dateName } from '../host-clock';
 import type { Screen } from '../screen';
+import { timeZoneNote } from '../time-zone-note';
 import './results.css';
 
 /** One element, with its class and text. */
@@ -149,7 +150,7 @@ export function resultsScreen(event: EventValue): Screen {
       const body = element('div', 'results__body');
       body.append(ranking, gridContainer);
       main = element('main', 'page results');
-      main.append(title, body);
+      main.append(title, ...timeZoneNote(event), body);
       root.append(main);
 
       grid = mountAvailabilityGrid(gridContainer, {
