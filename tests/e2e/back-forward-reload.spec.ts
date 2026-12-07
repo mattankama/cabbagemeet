@@ -9,7 +9,7 @@ import { v1Fixtures } from '../../src/event-link/fixtures-v1';
 
 test.use({ locale: 'en-US', timezoneId: 'America/New_York' });
 
-const { emptyResponse, partlyAnswered, complete } = v1Fixtures;
+const { emptyResponse, someResponses, complete } = v1Fixtures;
 
 const mainHeading = (page: Page) => page.getByRole('heading', { level: 1 });
 const pendingNames = (page: Page) =>
@@ -24,7 +24,7 @@ async function expectOtherLink(page: Page) {
 const linkScreens = [
   {
     screen: 'the event page',
-    payload: partlyAnswered.payload,
+    payload: someResponses.payload,
     async expectScreen(page: Page) {
       await expect(mainHeading(page)).toHaveText('Team lunch');
       await expect(pendingNames(page)).toHaveText(['Chloé', 'Dev']);
@@ -40,7 +40,7 @@ const linkScreens = [
   },
   {
     screen: 'the broken-link screen for a damaged link',
-    payload: partlyAnswered.payload.slice(0, -6),
+    payload: someResponses.payload.slice(0, -6),
     async expectScreen(page: Page) {
       await expect(page.getByRole('main')).toHaveText(
         'This link is damaged or incomplete. Ask the person who sent it to send it again.',
@@ -50,7 +50,7 @@ const linkScreens = [
   {
     screen: 'the broken-link screen for a newer version',
     // Format version 2: the version is the first character's six bits ('C' is 2).
-    payload: `C${partlyAnswered.payload.slice(1)}`,
+    payload: `C${someResponses.payload.slice(1)}`,
     async expectScreen(page: Page) {
       await expect(page.getByRole('main')).toHaveText(
         'This link was made with a newer version of CabbageMeet. Reload the page.',

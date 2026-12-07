@@ -21,8 +21,8 @@ export interface SlotArea {
    */
   rect: Rect;
   /** The index of the first date on screen, and how many dates are on screen. */
-  firstDate: number;
-  dates: number;
+  firstDateIndex: number;
+  dateCount: number;
   slotsPerDate: number;
   /** Where slots can be seen: below the sticky header and inside the viewport. */
   visible: Rect;
@@ -40,11 +40,12 @@ function visiblePart(area: SlotArea): Rect | undefined {
 
 /** The slot at a point relative to `rect`'s top-left, which must be inside it. */
 function placeAt(area: SlotArea, x: number, y: number): Place {
-  const width = (area.rect.right - area.rect.left) / area.dates;
+  const width = (area.rect.right - area.rect.left) / area.dateCount;
   const height = (area.rect.bottom - area.rect.top) / area.slotsPerDate;
   return {
-    date: area.firstDate + Math.min(area.dates - 1, Math.max(0, Math.floor(x / width))),
-    slot: Math.min(area.slotsPerDate - 1, Math.max(0, Math.floor(y / height))),
+    dateIndex:
+      area.firstDateIndex + Math.min(area.dateCount - 1, Math.max(0, Math.floor(x / width))),
+    slotInDate: Math.min(area.slotsPerDate - 1, Math.max(0, Math.floor(y / height))),
   };
 }
 

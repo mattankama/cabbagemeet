@@ -84,3 +84,54 @@ describe.each([
     });
   });
 });
+
+// The counter under a title or a name (decided 2026-12-06): how many more characters like
+// the last one typed would fit. An empty field counts one byte a character.
+describe.each([
+  ['where Intl.Segmenter exists', () => {}],
+  ['where Intl.Segmenter is missing', withoutIntlSegmenter],
+])('the room left for more characters like the last one, %s', (_, setUp) => {
+  let charactersLeft: typeof eventModule.charactersLeft;
+
+  beforeEach(async () => {
+    setUp();
+    vi.resetModules();
+    ({ charactersLeft } = await import('./event'));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test('an empty field has room for as many characters as bytes', () => {
+    expect(charactersLeft('', 32)).toBe(32);
+  });
+
+  test('Latin text has room for a character a byte', () => {
+    expect(charactersLeft('a'.repeat(60), 80)).toBe(20);
+    expect(charactersLeft('a'.repeat(80), 80)).toBe(0);
+  });
+
+  test('Hebrew text has room for a letter every 2 bytes', () => {
+    // 12 letters of 2 bytes: 8 bytes left, room for 4 more.
+    expect(charactersLeft('אבגדהוזחטיכל', 32)).toBe(4);
+  });
+
+  test('Chinese text has room for a character every 3 bytes, so 10 of them leave none', () => {
+    expect(charactersLeft('欧阳娜娜欧阳娜娜', 32)).toBe(2);
+    expect(charactersLeft('欧阳娜娜欧阳娜娜欧阳', 32)).toBe(0);
+  });
+
+  test('emoji have room for one every 4 bytes', () => {
+    expect(charactersLeft('🥬🥬🥬🥬🥬🥬', 32)).toBe(2);
+  });
+
+  test('an emoji of many code points counts as one character, all its bytes together', () => {
+    // A family joined by zero-width joiners: 18 bytes. 14 bytes are left, short of another.
+    expect(charactersLeft('\u{1F468}‍\u{1F469}‍\u{1F467}', 32)).toBe(0);
+  });
+
+  test('it goes by the last character, whatever came before', () => {
+    expect(charactersLeft('Ana 欧', 32)).toBe(8);
+    expect(charactersLeft('欧阳 Ana', 32)).toBe(22);
+  });
+});

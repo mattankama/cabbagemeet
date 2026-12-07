@@ -40,7 +40,7 @@ async function openFresh(context: BrowserContext, link: string): Promise<Page> {
 }
 
 /** Opens the event link as `name`: the event page, with the names still pending. */
-async function answerAs(
+async function respondAs(
   context: BrowserContext,
   link: string,
   name: string,
@@ -73,7 +73,7 @@ const storedOnDevice = (page: Page) =>
  */
 const isolated = (name: string) => `⁨${name}⁩`;
 
-test('the host creates the event, each participant answers in turn in a fresh page, and the complete event link opens Results', async ({
+test('the host creates the event, each participant responds in turn in a fresh page, and the complete event link opens Results', async ({
   context,
   baseURL,
 }) => {
@@ -116,7 +116,7 @@ test('the host creates the event, each participant answers in turn in a fresh pa
   const firstLink = await eventLinkOn(ana);
 
   // Ben opens it on his phone.
-  const ben = await answerAs(context, firstLink, 'Ben', {
+  const ben = await respondAs(context, firstLink, 'Ben', {
     pending: ['Ben', 'Cy'],
     caption: '1 of 3 have responded',
   });
@@ -132,7 +132,7 @@ test('the host creates the event, each participant answers in turn in a fresh pa
   const secondLink = await eventLinkOn(ben);
 
   // Cy, the last pending participant, completes the event.
-  const cy = await answerAs(context, secondLink, 'Cy', {
+  const cy = await respondAs(context, secondLink, 'Cy', {
     pending: ['Cy'],
     caption: '2 of 3 have responded',
   });

@@ -26,15 +26,15 @@ function pending(name: string): Participant {
 }
 
 /** A participant with a response: one string per date, `#` for each slot they're free. */
-function answered(name: string, dates: readonly string[]): Participant {
+function responded(name: string, dates: readonly string[]): Participant {
   const free = dates.flatMap((slots, date) =>
     [...slots].flatMap((slot, i) => (slot === '#' ? [date * slots.length + i] : [])),
   );
   return { name, response: new Set(free) };
 }
 
-/** Nobody has answered: every participant, the host too, is pending. */
-const notAnsweredYet: EventLinkFixture = {
+/** Nobody has responded: every participant, the host too, is pending. */
+const noResponsesYet: EventLinkFixture = {
   payload: 'BAtCb2FyZCBnYW1lcw1FdXJvcGUvTG9uZG9uAtqiAQESFwMDQW5hA0JlbgZDaGxvw6kAUsKKJA',
   event: {
     title: 'Board games',
@@ -45,8 +45,8 @@ const notAnsweredYet: EventLinkFixture = {
   },
 };
 
-/** The host and one other have answered; two are pending: "2 of 4 have responded". */
-const partlyAnswered: EventLinkFixture = {
+/** The host and one other have responded; two are pending: "2 of 4 have responded". */
+const someResponses: EventLinkFixture = {
   payload: 'BApUZWFtIGx1bmNoDUV1cm9wZS9Mb25kb24C8qIBAQsOBANBbmEDQmVuBkNobG_DqQNEZXbA_PA8MOuSoik',
   event: {
     title: 'Team lunch',
@@ -54,8 +54,8 @@ const partlyAnswered: EventLinkFixture = {
     dates: ['2027-02-01', '2027-02-02'],
     timeWindow: { start: 11, end: 14 },
     participants: [
-      answered('Ana', ['######', '..####']),
-      answered('Ben', ['..####', '....##']),
+      responded('Ana', ['######', '..####']),
+      responded('Ben', ['..####', '....##']),
       pending('Chloé'),
       pending('Dev'),
     ],
@@ -63,7 +63,7 @@ const partlyAnswered: EventLinkFixture = {
 };
 
 /**
- * Everyone has answered. Its best time ranges, in order: Thursday 19:30–21:00 (everyone);
+ * Everyone has responded. Its best time ranges, in order: Thursday 19:30–21:00 (everyone);
  * Tuesday 20:00–21:00 (everyone); Tuesday 21:00–22:00 (can't: Dev); Wednesday 18:00–19:00
  * (can't: Chloé); Wednesday 19:00–20:00 (can't: Ben). Thursday 19:00–19:30 (can't: Ben)
  * comes sixth, so it's cut.
@@ -77,10 +77,10 @@ const complete: EventLinkFixture = {
     dates: ['2027-01-12', '2027-01-13', '2027-01-14'],
     timeWindow: { start: 18, end: 22 },
     participants: [
-      answered('Ana', ['..######', '####....', '########']),
-      answered('Ben', ['...#####', '##......', '...#####']),
-      answered('Chloé', ['....####', '..####..', '######..']),
-      answered('Dev', ['....##..', '########', '..####..']),
+      responded('Ana', ['..######', '####....', '########']),
+      responded('Ben', ['...#####', '##......', '...#####']),
+      responded('Chloé', ['....####', '..####..', '######..']),
+      responded('Dev', ['....##..', '########', '..####..']),
     ],
   },
 };
@@ -93,7 +93,7 @@ const emptyResponse: EventLinkFixture = {
     timeZone: 'Europe/London',
     dates: ['2027-02-05'],
     timeWindow: { start: 9, end: 11 },
-    participants: [answered('Ana', ['.##.']), answered('Ben', ['....']), pending('Chloé')],
+    participants: [responded('Ana', ['.##.']), responded('Ben', ['....']), pending('Chloé')],
   },
 };
 
@@ -111,11 +111,11 @@ const namesInManyScripts: EventLinkFixture = {
     dates: ['2027-02-10', '2027-02-11'],
     timeWindow: { start: 19, end: 22 },
     participants: [
-      answered('נועה', ['####..', '..####']),
-      answered('محمد', ['..####', '######']),
+      responded('נועה', ['####..', '..####']),
+      responded('محمد', ['..####', '######']),
       pending('王小明'),
       pending('प्रिया'),
-      answered('Zoe\u0308', ['......', '##....']),
+      responded('Zoe\u0308', ['......', '##....']),
       pending('👩🏽\u200D💻'),
       pending('🇯🇵 Kenji'),
       pending('Bartholomew Montgomery-Whitfield'),
@@ -133,9 +133,9 @@ const endsAtMidnight: EventLinkFixture = {
     dates: ['2027-01-15', '2027-01-16'],
     timeWindow: { start: 20, end: 24 },
     participants: [
-      answered('Ana', ['....####', '######..']),
+      responded('Ana', ['....####', '######..']),
       pending('Ben'),
-      answered('Chloé', ['......##', '########']),
+      responded('Chloé', ['......##', '########']),
     ],
   },
 };
@@ -151,11 +151,11 @@ const acrossDaylightSaving: EventLinkFixture = {
     timeZone: 'America/New_York',
     dates: ['2027-03-12', '2027-03-15'],
     timeWindow: { start: 9, end: 12 },
-    participants: [answered('Ana', ['######', '##....']), pending('Ben')],
+    participants: [responded('Ana', ['######', '##....']), pending('Ben')],
   },
 };
 
-/** Everyone has answered, and nobody is free at any of the times. */
+/** Everyone has responded, and nobody is free at any of the times. */
 const nobodyFreeAnywhere: EventLinkFixture = {
   payload: 'BWMLyEzOy0zmdS0tyi9I1XdKLcrJzGM6vZiRkUuAmdkxL5HZKTWPzTkjJ__wygcMMAAAYLxX4w',
   event: {
@@ -164,9 +164,9 @@ const nobodyFreeAnywhere: EventLinkFixture = {
     dates: ['2027-05-01', '2027-05-02'],
     timeWindow: { start: 10, end: 16 },
     participants: [
-      answered('Ana', ['............', '............']),
-      answered('Ben', ['............', '............']),
-      answered('Chloé', ['............', '............']),
+      responded('Ana', ['............', '............']),
+      responded('Ben', ['............', '............']),
+      responded('Chloé', ['............', '............']),
     ],
   },
 };
@@ -192,7 +192,7 @@ const worstCaseEvent: EventValue = {
   ],
   timeWindow: { start: 0, end: 24 },
   participants: [
-    answered('蚎剜砚錣趯峒紩價懐奒', [
+    responded('蚎剜砚錣趯峒紩價懐奒', [
       '................###########.....................',
       '...........................###...........###....',
       '..................................##############',
@@ -208,7 +208,7 @@ const worstCaseEvent: EventValue = {
       '.........................#############..........',
       '....................####################........',
     ]),
-    answered('巻傀蠀択钨秤腟谊慗旬', [
+    responded('巻傀蠀択钨秤腟谊慗旬', [
       '.................................###############',
       '......................#####.............########',
       '.............................########...........',
@@ -224,7 +224,7 @@ const worstCaseEvent: EventValue = {
       '......................###..........#####........',
       '..................###################...........',
     ]),
-    answered('勀訧氐垍权梲顖圔嶭閲', [
+    responded('勀訧氐垍权梲顖圔嶭閲', [
       '....................#####........#############..',
       '..........................####..................',
       '...........................##################...',
@@ -240,7 +240,7 @@ const worstCaseEvent: EventValue = {
       '................................##############..',
       '.......................##############...##......',
     ]),
-    answered('諸開羪枼禭悵銕艭獟粿', [
+    responded('諸開羪枼禭悵銕艭獟粿', [
       '..........................................######',
       '................................##############..',
       '............................####################',
@@ -256,7 +256,7 @@ const worstCaseEvent: EventValue = {
       '................................................',
       '.........................######.................',
     ]),
-    answered('蟄踯罡皲谂罻瀂兯姰托', [
+    responded('蟄踯罡皲谂罻瀂兯姰托', [
       '................................#########.......',
       '.......................................#########',
       '...............###..............................',
@@ -272,7 +272,7 @@ const worstCaseEvent: EventValue = {
       '................................................',
       '.................................###############',
     ]),
-    answered('赽乜質囹鑴骸郖橫霧鯰', [
+    responded('赽乜質囹鑴骸郖橫霧鯰', [
       '.................######...#####.................',
       '.........................####.......############',
       '.................................##...########..',
@@ -288,7 +288,7 @@ const worstCaseEvent: EventValue = {
       '..............................######............',
       '................................................',
     ]),
-    answered('盉锺鶲屭攠揅鸱窒碋穝', [
+    responded('盉锺鶲屭攠揅鸱窒碋穝', [
       '...........................###########..........',
       '......................................#########.',
       '......................####.###############......',
@@ -304,7 +304,7 @@ const worstCaseEvent: EventValue = {
       '...............................################.',
       '..............#######...................####....',
     ]),
-    answered('驲甿浵嬸掗噧摆蓠緻扷', [
+    responded('驲甿浵嬸掗噧摆蓠緻扷', [
       '............................#######.............',
       '..................................#########.....',
       '....................................###.........',
@@ -320,7 +320,7 @@ const worstCaseEvent: EventValue = {
       '..................................##########....',
       '....................###############.............',
     ]),
-    answered('劲還泫舙拠首俓穝賖軈', [
+    responded('劲還泫舙拠首俓穝賖軈', [
       '................................................',
       '................................................',
       '.................##############.................',
@@ -336,7 +336,7 @@ const worstCaseEvent: EventValue = {
       '................................#############...',
       '................................................',
     ]),
-    answered('縒涤浸拆闩囟蘸舧诘啙', [
+    responded('縒涤浸拆闩囟蘸舧诘啙', [
       '...................##...........................',
       '........................#############...........',
       '...............#########........................',
@@ -352,7 +352,7 @@ const worstCaseEvent: EventValue = {
       '................................##############..',
       '..............................##################',
     ]),
-    answered('狜咭漅猚剳莳淑揗聿団', [
+    responded('狜咭漅猚剳莳淑揗聿団', [
       '................................................',
       '........................##############..........',
       '...............################################.',
@@ -368,7 +368,7 @@ const worstCaseEvent: EventValue = {
       '.......................######...................',
       '...................................#########....',
     ]),
-    answered('祆悳慚譎呒湈忞酇譒冟', [
+    responded('祆悳慚譎呒湈忞酇譒冟', [
       '...............#######...............###########',
       '.................############...................',
       '....................##########.......###########',
@@ -384,7 +384,7 @@ const worstCaseEvent: EventValue = {
       '................................................',
       '..........................................######',
     ]),
-    answered('椥糐憱紳髹蒉谂顢謉畫', [
+    responded('椥糐憱紳髹蒉谂顢謉畫', [
       '.......................############...##########',
       '.....................................###..##....',
       '.......................#######..................',
@@ -400,7 +400,7 @@ const worstCaseEvent: EventValue = {
       '..................#############.................',
       '................................................',
     ]),
-    answered('忄鉥饑煓忔住绱帜儂濘', [
+    responded('忄鉥饑煓忔住绱帜儂濘', [
       '................................................',
       '......................................#########.',
       '................................................',
@@ -416,7 +416,7 @@ const worstCaseEvent: EventValue = {
       '.........................#####....####..###.....',
       '.......................................####.....',
     ]),
-    answered('駽瞿淸飋菦滫自徺弗怫', [
+    responded('駽瞿淸飋菦滫自徺弗怫', [
       '................................................',
       '...................##############...............',
       '....................##########..................',
@@ -432,7 +432,7 @@ const worstCaseEvent: EventValue = {
       '...........................##############.......',
       '................###########...............######',
     ]),
-    answered('娣胏娆日儽蜲怆圳崽爂', [
+    responded('娣胏娆日儽蜲怆圳崽爂', [
       '....................................############',
       '...................####.....##.......###########',
       '.............................###..........######',
@@ -448,7 +448,7 @@ const worstCaseEvent: EventValue = {
       '...................####################.........',
       '.........................########...............',
     ]),
-    answered('帲瓪鋲瞁肹贷樜鶃捂攽', [
+    responded('帲瓪鋲瞁肹贷樜鶃捂攽', [
       '.................#######........................',
       '...............################.................',
       '................................................',
@@ -464,7 +464,7 @@ const worstCaseEvent: EventValue = {
       '......................###############.#########.',
       '...............................######...........',
     ]),
-    answered('斋繜柎鑧叩魌躟啁伀羞', [
+    responded('斋繜柎鑧叩魌躟啁伀羞', [
       '......................###.......................',
       '..................................##############',
       '................................................',
@@ -480,7 +480,7 @@ const worstCaseEvent: EventValue = {
       '.....................##............#######......',
       '........................##########..............',
     ]),
-    answered('襠嘠胯隑摰毝湟魶瘤卝', [
+    responded('襠嘠胯隑摰毝湟魶瘤卝', [
       '...............######...........................',
       '.........................................######.',
       '................................................',
@@ -496,7 +496,7 @@ const worstCaseEvent: EventValue = {
       '...................###..........................',
       '................................................',
     ]),
-    answered('浒翆懽疚珃蹦鑐貺靗媝', [
+    responded('浒翆懽疚珃蹦鑐貺靗媝', [
       '.................########.......................',
       '........................################........',
       '......................###..............#########',
@@ -530,8 +530,8 @@ const worstCase: EventLinkFixture = {
 
 /** Every format version 1 fixture, by what it covers. */
 export const v1Fixtures = {
-  notAnsweredYet,
-  partlyAnswered,
+  noResponsesYet,
+  someResponses,
   complete,
   emptyResponse,
   namesInManyScripts,

@@ -65,7 +65,7 @@ test('a valid form opens the entry screen for the host, with no event link yet',
   // There's no event link until the host submits; the screen is named in history.state.
   expect(page.url()).toBe(formUrl);
   expect(new URL(page.url()).hash).toBe('');
-  expect(await page.evaluate(() => history.state)).toEqual({ screen: 'entry', participant: 0 });
+  expect(await page.evaluate(() => history.state)).toEqual({ screen: 'entry', rosterIndex: 0 });
 });
 
 /** The form's fields, expected to hold what `fillForm` typed. */
@@ -107,7 +107,8 @@ test("Back from the host's entry screen returns to the form, with every field as
 
   await expectFormAsFilled(page);
   expect(new URL(page.url()).hash).toBe('');
-  expect(await page.evaluate(() => history.state)).toBeNull();
+  // Next named the form's own entry before it pushed the entry screen (ADR-0011).
+  expect(await page.evaluate(() => history.state)).toEqual({ screen: 'create' });
 
   // The form as typed is still valid, so Next opens the entry screen again.
   await next(page).click();
@@ -184,7 +185,7 @@ test('Back from the handoff screen shows the event page of the new event link, a
   page,
 }) => {
   // The tab was on another event link before, so Back can step past the new one.
-  await page.goto(`./#${v1Fixtures.partlyAnswered.payload}`);
+  await page.goto(`./#${v1Fixtures.someResponses.payload}`);
   await page.goto('./');
   const historyLength = () => page.evaluate(() => history.length);
   const before = await historyLength();
@@ -203,6 +204,8 @@ test('Back from the handoff screen shows the event page of the new event link, a
   await expect(sundayTen(page)).toHaveAccessibleName(
     'Sunday, December 20, 10:00 AM to 10:30 AM, 1 of 1 free',
   );
+  // The app wrote the form's entry over with the new event link's, naming its screen.
+  expect(await page.evaluate(() => history.state)).toEqual({ screen: 'event-page' });
 
   // Back once more goes to the event link from before: the create form isn't there to return to.
   await page.goBack();

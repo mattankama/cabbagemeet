@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { v1Fixtures } from '../../src/event-link/fixtures-v1';
 
-const { payload } = v1Fixtures.partlyAnswered;
+const { payload } = v1Fixtures.someResponses;
 
 const damaged = 'This link is damaged or incomplete. Ask the person who sent it to send it again.';
 const newerVersion = 'This link was made with a newer version of CabbageMeet. Reload the page.';

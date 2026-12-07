@@ -81,6 +81,8 @@ test('Back from the handoff screen shows Results, never the event page where Chl
 
   expect(page.url()).toBe(newLink);
   await expectResults(page);
+  // The entry the app wrote for the new event link names its screen (ADR-0011).
+  expect(await page.evaluate(() => history.state)).toEqual({ screen: 'results' });
 
   // Back once more leaves the event: the old event link was never there to come back to.
   await page.goBack();
@@ -122,6 +124,7 @@ test('"See results" shows Results; Back returns to the handoff screen, and Forwa
   await expectResults(page);
   await expect(mainHeading(page)).toBeFocused();
   expect(page.url()).toBe(link);
+  expect(await page.evaluate(() => history.state)).toEqual({ screen: 'results' });
 
   await page.goBack();
   await expectCompleteHandoff(page);

@@ -1,12 +1,5 @@
+import { element } from '../dom/dom';
 import './event-link-field.css';
-
-/** One element, with its class and text. */
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = '') {
-  const node = document.createElement(tag);
-  node.className = className;
-  node.textContent = text;
-  return node;
-}
 
 /** How long "Link copied" shows after a copy. */
 const CONFIRMATION_MS = 3000;
@@ -25,10 +18,10 @@ export interface ShareDetails {
  * always there to copy from by hand, whatever the browser can do.
  */
 export function eventLinkField(link: string, share: ShareDetails): HTMLElement {
-  const field = element('div', 'event-link-field');
-  const label = element('label', 'event-link-field__label', 'Event link');
+  const field = element('div', { class: 'event-link-field' });
+  const label = element('label', { class: 'event-link-field__label' }, 'Event link');
   label.htmlFor = 'event-link-field-input';
-  const input = element('input', 'event-link-field__input');
+  const input = element('input', { class: 'event-link-field__input' });
   input.id = 'event-link-field-input';
   input.type = 'text';
   input.readOnly = true;
@@ -39,7 +32,7 @@ export function eventLinkField(link: string, share: ShareDetails): HTMLElement {
   input.dir = 'ltr';
 
   // The confirmation is a live region from the start, so screen readers announce it.
-  const confirmation = element('p', 'event-link-field__confirmation');
+  const confirmation = element('p', { class: 'event-link-field__confirmation' });
   confirmation.setAttribute('role', 'status');
   let confirmationTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -55,7 +48,7 @@ export function eventLinkField(link: string, share: ShareDetails): HTMLElement {
    */
   const confirmCopy = () => {
     hideConfirmation();
-    confirmation.append(element('span', 'event-link-field__copied', 'Link copied'));
+    confirmation.append(element('span', { class: 'event-link-field__copied' }, 'Link copied'));
     confirmationTimer = setTimeout(hideConfirmation, CONFIRMATION_MS);
   };
 
@@ -74,17 +67,17 @@ export function eventLinkField(link: string, share: ShareDetails): HTMLElement {
     input.setSelectionRange(0, input.value.length);
   };
 
-  const copy = element('button', 'event-link-field__copy', 'Copy');
+  const copy = element('button', { class: 'event-link-field__copy' }, 'Copy');
   copy.type = 'button';
   copy.addEventListener('click', () => {
     writeToClipboard().then(confirmCopy, selectLink);
   });
 
-  const actions = element('div', 'event-link-field__actions');
+  const actions = element('div', { class: 'event-link-field__actions' });
   actions.append(copy);
   // Share only where the browser has the Web Share API.
   if ('share' in navigator) {
-    const shareButton = element('button', 'event-link-field__share', 'Share');
+    const shareButton = element('button', { class: 'event-link-field__share' }, 'Share');
     shareButton.type = 'button';
     shareButton.addEventListener('click', () => {
       // A cancelled share is silent. So is a failed one: the field is still there to copy.

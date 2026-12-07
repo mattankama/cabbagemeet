@@ -20,13 +20,13 @@ export interface ScreenChanges {
 
 /**
  * Screen changes in `root`. Each one is a same-document View Transition where the browser
- * has them, and an instant swap otherwise and under reduced motion (ADR-0006). The first
- * screen just appears.
+ * has them, and an instant swap otherwise (ADR-0006). Under reduced motion, the global
+ * reduced-motion rule in `styles/index.css` keeps the View Transition from animating. The
+ * first screen just appears.
  */
 export function createScreenChanges(root: HTMLElement): ScreenChanges {
   let current: Screen | undefined;
   let stopped = false;
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   // An enhancement: Safari 16.4, the browser floor, doesn't have them (ADR-0002).
   const viewTransitions = 'startViewTransition' in document;
 
@@ -46,7 +46,7 @@ export function createScreenChanges(root: HTMLElement): ScreenChanges {
 
   return {
     show(view) {
-      if (current === undefined || reducedMotion.matches || !viewTransitions) {
+      if (current === undefined || !viewTransitions) {
         swap(view);
       } else {
         document.startViewTransition(() => swap(view));

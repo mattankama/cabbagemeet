@@ -1,3 +1,4 @@
+import { element } from '../../dom/dom';
 import type { DecodeResult } from '../../event-link/event-link';
 import type { Screen } from '../screen';
 import './broken-link.css';
@@ -24,15 +25,14 @@ export function brokenLinkScreen(reason: BrokenLinkReason): Screen {
   return {
     render(root) {
       const { problem, remedy } = MESSAGES[reason];
-      main = document.createElement('main');
-      main.className = 'page broken-link';
-      const heading = document.createElement('h1');
-      heading.className = 'broken-link__problem';
-      heading.textContent = problem;
-      const paragraph = document.createElement('p');
-      paragraph.textContent = remedy;
       // The space between them keeps the two sentences apart in the page's text.
-      main.append(heading, ' ', paragraph);
+      main = element(
+        'main',
+        { class: 'page broken-link' },
+        element('h1', { class: 'broken-link__problem' }, problem),
+        ' ',
+        element('p', {}, remedy),
+      );
       root.append(main);
     },
     dispose() {

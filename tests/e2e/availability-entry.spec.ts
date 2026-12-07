@@ -4,7 +4,7 @@ import { v1Fixtures } from '../../src/event-link/fixtures-v1';
 // Dates and times follow the device locale, so the tests fix it.
 test.use({ locale: 'en-US' });
 
-const { partlyAnswered, notAnsweredYet } = v1Fixtures;
+const { someResponses, noResponsesYet } = v1Fixtures;
 
 /** Picks a pending participant's name on the event page. */
 async function pickName(page: Page, name: string) {
@@ -12,7 +12,7 @@ async function pickName(page: Page, name: string) {
 }
 
 test("picking a pending participant's name opens the entry screen for them", async ({ page }) => {
-  await page.goto(`./#${partlyAnswered.payload}`);
+  await page.goto(`./#${someResponses.payload}`);
   const link = page.url();
 
   await pickName(page, 'Chloé');
@@ -25,11 +25,11 @@ test("picking a pending participant's name opens the entry screen for them", asy
   await expect(page.getByRole('list', { name: 'Pick your name' })).toHaveCount(0);
   // The address bar still shows the event link; the screen is named in history.state.
   expect(page.url()).toBe(link);
-  expect(await page.evaluate(() => history.state)).toEqual({ screen: 'entry', participant: 2 });
+  expect(await page.evaluate(() => history.state)).toEqual({ screen: 'entry', rosterIndex: 2 });
 });
 
 test('with no other responses, the caption says no one else has responded', async ({ page }) => {
-  await page.goto(`./#${notAnsweredYet.payload}`);
+  await page.goto(`./#${noResponsesYet.payload}`);
 
   await pickName(page, 'Ben');
 
@@ -43,7 +43,7 @@ test('with no other responses, the caption says no one else has responded', asyn
 test("the grid shows the others' counts without their names, and nothing marked yet", async ({
   page,
 }) => {
-  await page.goto(`./#${partlyAnswered.payload}`);
+  await page.goto(`./#${someResponses.payload}`);
   await pickName(page, 'Chloé');
 
   const slots = page.getByRole('grid', { name: 'Your availability' }).getByRole('gridcell');
@@ -66,7 +66,7 @@ test("the grid shows the others' counts without their names, and nothing marked 
 test('Back from the entry screen returns to the names and drops the unsubmitted selection', async ({
   page,
 }) => {
-  await page.goto(`./#${partlyAnswered.payload}`);
+  await page.goto(`./#${someResponses.payload}`);
   const link = page.url();
   await pickName(page, 'Chloé');
   const firstSlot = page.getByRole('gridcell').first();
@@ -94,7 +94,7 @@ test('Back from the entry screen returns to the names and drops the unsubmitted 
 test('reloading the entry screen keeps it under the same name, with no slots marked', async ({
   page,
 }) => {
-  await page.goto(`./#${partlyAnswered.payload}`);
+  await page.goto(`./#${someResponses.payload}`);
   const link = page.url();
   await pickName(page, 'Dev');
   const firstSlot = page.getByRole('gridcell').first();
@@ -113,7 +113,7 @@ test('reloading the entry screen keeps it under the same name, with no slots mar
 });
 
 test('the Submit button says a response is final', async ({ page }) => {
-  await page.goto(`./#${partlyAnswered.payload}`);
+  await page.goto(`./#${someResponses.payload}`);
   await pickName(page, 'Chloé');
 
   const submit = page.getByRole('button', { name: 'Submit' });
@@ -129,7 +129,7 @@ test('the Submit button says a response is final', async ({ page }) => {
 test('submitting with no slots marked asks first, and "Keep editing" returns to the grid', async ({
   page,
 }) => {
-  await page.goto(`./#${partlyAnswered.payload}`);
+  await page.goto(`./#${someResponses.payload}`);
   const link = page.url();
   await pickName(page, 'Chloé');
 

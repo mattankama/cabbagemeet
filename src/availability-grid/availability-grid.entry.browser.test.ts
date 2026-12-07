@@ -576,9 +576,8 @@ describe('auto-scroll', () => {
         tooltip: '0 of 5 free',
       })),
     });
-  /** How long a finger holds still while the page scrolls under it. */
-  const HOLD = 600;
-  const hold = (ms = HOLD) => new Promise((resolve) => setTimeout(resolve, ms));
+  /** Holds a finger still long enough that an auto-scroll would have shown. */
+  const hold = () => new Promise((resolve) => setTimeout(resolve, 400));
 
   afterEach(async () => {
     window.scrollTo(0, 0);
@@ -605,9 +604,24 @@ describe('auto-scroll', () => {
     };
   }
 
-  /** The slot at a point on screen. */
-  const slotUnder = ({ x, y }: Point) =>
-    Number(document.elementFromPoint(x, y)?.getAttribute('aria-label')?.replace('Slot ', ''));
+  /**
+   * The slot at a point on screen, by the slots' rects as the painting reckons it. Not
+   * `elementFromPoint`: WebKit snaps its hit-test to whole pixels, so a point less than
+   * a pixel above a slot's fractional top edge would land on that slot, not the one the
+   * painting picks.
+   */
+  const slotUnder = ({ x, y }: Point) => {
+    const cell = page
+      .getByRole('gridcell')
+      .elements()
+      .find((cell) => {
+        const rect = cell.getBoundingClientRect();
+        return rect.left <= x && x < rect.right && rect.top <= y && y < rect.bottom;
+      });
+    return Number(cell?.getAttribute('aria-label')?.replace('Slot ', ''));
+  };
+  /** The page's scroll position, polled until the auto-scroll has gone far enough. */
+  const scrollY = () => expect.poll(() => window.scrollY, { timeout: 3000 });
   /** Every slot from `first` to `last`, both included. */
   const run = (first: SlotIndex, last: SlotIndex) =>
     Array.from({ length: last - first + 1 }, (_, n) => first + n);
@@ -623,8 +637,7 @@ describe('auto-scroll', () => {
     const touch = finger();
     touch.down(start);
     touch.move(end);
-    await hold();
-    expect(window.scrollY).toBeGreaterThan(scrolled + 100);
+    await scrollY().toBeGreaterThan(scrolled + 100);
     // The finger never moved, but the slots under it did: they're painted down to it.
     touch.up();
     const last = slotUnder(end);
@@ -642,8 +655,7 @@ describe('auto-scroll', () => {
     const touch = finger();
     touch.down(start);
     touch.move(end);
-    await hold();
-    expect(window.scrollY).toBeLessThan(scrolled - 100);
+    await scrollY().toBeLessThan(scrolled - 100);
     touch.up();
     const last = slotUnder(end);
     expect(last).toBeLessThan(first - 4);
@@ -657,25 +669,23 @@ describe('auto-scroll', () => {
 
     const touch = finger();
     touch.down(inZone);
-    await hold(400);
+    await hold();
     expect(window.scrollY).toBe(scrolled);
     // Out of the zone and back in: now it scrolls.
     touch.move({ ...inZone, y: screen.bottom - 100 });
     await frames();
     touch.move(inZone);
-    await hold(400);
-    expect(window.scrollY).toBeGreaterThan(scrolled + 50);
+    await scrollY().toBeGreaterThan(scrolled + 50);
     touch.up();
 
     scrolled = window.scrollY;
     const again = finger(102);
     again.down(inZone);
-    await hold(400);
+    await hold();
     expect(window.scrollY).toBe(scrolled);
     // Past the edge: it scrolls straight away.
     again.move({ ...inZone, y: screen.bottom + 10 });
-    await hold(400);
-    expect(window.scrollY).toBeGreaterThan(scrolled + 50);
+    await scrollY().toBeGreaterThan(scrolled + 50);
     again.up();
   });
 });

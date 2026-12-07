@@ -114,15 +114,6 @@
     -webkit-tap-highlight-color: transparent;
     transition: color var(--motion-fast) var(--ease-standard);
   }
-  .availability-grid__arrow svg {
-    width: 20px;
-    height: 20px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
   .availability-grid__arrow:active {
     color: var(--color-text);
   }
@@ -358,9 +349,10 @@
   }
   /*
    * Like a focused slot's row, the rows of a run paint over the rows after them, or
-   * those would cover its outline when the dates page.
+   * those would cover its outline when the dates page. The script marks those rows, so
+   * this works without :has(), which is above the browser floor in Firefox (ADR-0002).
    */
-  .availability-grid__row:has(.availability-grid__slot[data-highlight]) {
+  .availability-grid__row[data-highlight] {
     position: relative;
     z-index: 1;
   }

@@ -139,6 +139,32 @@ test.describe('on a device in another UTC offset', () => {
     });
   }
 
+  test('the event page puts the note right after the title, before the names to pick from', async ({
+    page,
+  }) => {
+    await page.goto(`./#${acrossDaylightSaving.payload}`);
+
+    // In reading order: the title, the note, then "Pick your name" and the names.
+    const main = page.getByRole('main');
+    const order = await main.evaluate((element) =>
+      Array.from(element.querySelectorAll('h1, [role="note"], h2, button'), (each) =>
+        each.matches('[role="note"]') ? 'note' : `${each.tagName} ${each.textContent}`,
+      ),
+    );
+    expect(order.slice(0, 4)).toEqual([
+      'H1 Planning call',
+      'note',
+      'H2 Pick your name',
+      'BUTTON Ben',
+    ]);
+    // And on screen, the note sits between the title and the names.
+    const title = await page.getByRole('heading', { level: 1 }).boundingBox();
+    const note = await page.getByRole('note').boundingBox();
+    const names = await page.getByRole('list', { name: 'Pick your name' }).boundingBox();
+    expect(title && note && title.y + title.height <= note.y).toBe(true);
+    expect(note && names && note.y + note.height <= names.y).toBe(true);
+  });
+
   test("Results gives the best time range in the host's clock times, never converted", async ({
     page,
   }) => {

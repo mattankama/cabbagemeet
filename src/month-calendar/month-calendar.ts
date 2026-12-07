@@ -4,7 +4,8 @@
  * nothing from `screens/` or `app/`.
  */
 import { createRovingFocus } from '../availability-grid/roving-focus';
-import { type IsoDate, MAX_DATES } from '../event/event';
+import { element, icon } from '../dom/dom';
+import { type IsoDate, MAX_DATES, utcDate } from '../event/event';
 import {
   addDays,
   addMonths,
@@ -12,7 +13,6 @@ import {
   firstOf,
   type IsoMonth,
   monthOf,
-  utcDate,
   weekdayOf,
 } from './calendar-dates';
 import { calendarKeyTarget } from './calendar-keys';
@@ -70,21 +70,6 @@ function deviceFormats() {
   };
 }
 
-function element<Tag extends 'div' | 'span' | 'button'>(
-  tag: Tag,
-  className: string,
-  attributes: Record<string, string> = {},
-): HTMLElementTagNameMap[Tag] {
-  const node = document.createElement(tag);
-  node.className = className;
-  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
-  return node;
-}
-
-/** A month button's chevron, drawn by an SVG path in a 24 px box. */
-const chevron = (path: string) =>
-  `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-
 /** Numbers each mounted calendar, so its element ids are unique on the page. */
 let mounted = 0;
 
@@ -97,51 +82,57 @@ export function mountMonthCalendar(
   const weekStart = firstDayOfWeek();
   const id = `month-calendar-${++mounted}`;
 
-  const root = element('div', 'month-calendar');
+  const root = element('div', { class: 'month-calendar' });
   // Live, as in the APG date picker, so a month shown by its buttons is announced.
-  const monthLabel = element('div', 'month-calendar__month', {
+  const monthLabel = element('div', {
+    class: 'month-calendar__month',
     id: `${id}-month`,
     'aria-live': 'polite',
   });
-  const previous = element('button', 'month-calendar__previous', {
+  const previous = element('button', {
+    class: 'month-calendar__previous',
     type: 'button',
     'aria-label': 'Previous month',
   });
-  previous.innerHTML = chevron('M15 6l-6 6 6 6');
-  const next = element('button', 'month-calendar__next', {
+  previous.append(icon('M15 6l-6 6 6 6'));
+  const next = element('button', {
+    class: 'month-calendar__next',
     type: 'button',
     'aria-label': 'Next month',
   });
-  next.innerHTML = chevron('M9 6l6 6-6 6');
-  const bar = element('div', 'month-calendar__bar');
+  next.append(icon('M9 6l6 6-6 6'));
+  const bar = element('div', { class: 'month-calendar__bar' });
   bar.append(monthLabel, previous, next);
-  const grid = element('div', 'month-calendar__grid', {
+  const grid = element('div', {
+    class: 'month-calendar__grid',
     role: 'grid',
     'aria-multiselectable': 'true',
     'aria-labelledby': monthLabel.id,
   });
 
   // The weekday headers, from the locale's first day of the week. 4 January 2026 is a Sunday.
-  const headerRow = element('div', 'month-calendar__row', { role: 'row' });
+  const headerRow = element('div', { class: 'month-calendar__row', role: 'row' });
   for (let column = 0; column < 7; column++) {
     const sample = addDays('2026-01-04', (weekStart + column) % 7);
-    const header = element('div', 'month-calendar__weekday', {
+    const header = element('div', {
+      class: 'month-calendar__weekday',
       role: 'columnheader',
       'aria-label': format.weekday(sample),
     });
     header.textContent = format.weekdayShort(sample);
     headerRow.append(header);
   }
-  const head = element('div', 'month-calendar__head', { role: 'rowgroup' });
+  const head = element('div', { class: 'month-calendar__head', role: 'rowgroup' });
   head.append(headerRow);
-  const body = element('div', 'month-calendar__body', { role: 'rowgroup' });
+  const body = element('div', { class: 'month-calendar__body', role: 'rowgroup' });
   grid.append(head, body);
   // Live, so picking or removing a date announces how many are picked.
-  const count = element('div', 'month-calendar__count', {
+  const count = element('div', {
+    class: 'month-calendar__count',
     id: `${id}-count`,
     'aria-live': 'polite',
   });
-  const problem = element('div', 'month-calendar__problem', { id: `${id}-problem` });
+  const problem = element('div', { class: 'month-calendar__problem', id: `${id}-problem` });
   problem.hidden = true;
   grid.setAttribute('aria-describedby', count.id);
   root.append(bar, grid, count, problem);
@@ -195,14 +186,15 @@ export function mountMonthCalendar(
     cells = new Map();
     dateOf.clear();
     for (let start = -leading; start < days; start += 7) {
-      const row = element('div', 'month-calendar__row', { role: 'row' });
+      const row = element('div', { class: 'month-calendar__row', role: 'row' });
       for (let offset = start; offset < start + 7; offset++) {
         if (offset < 0 || offset >= days) {
-          row.append(element('div', 'month-calendar__blank', { role: 'gridcell' }));
+          row.append(element('div', { class: 'month-calendar__blank', role: 'gridcell' }));
           continue;
         }
         const date = addDays(firstOf(month), offset);
-        const cell = element('div', 'month-calendar__day', {
+        const cell = element('div', {
+          class: 'month-calendar__day',
           role: 'gridcell',
           'aria-label': format.date(date),
         });

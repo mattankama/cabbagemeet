@@ -620,6 +620,31 @@ test("the fit rule is checked again when the container's width changes, keeping 
   expect(shownSelection()).toEqual([slotName(7, 0)]);
 });
 
+test('re-fitting the dates to a new width leaves no size change undelivered (no ResizeObserver loop)', async () => {
+  const loops: string[] = [];
+  const onError = (event: ErrorEvent) => {
+    if (event.message.includes('ResizeObserver loop')) loops.push(event.message);
+  };
+  window.addEventListener('error', onError);
+  try {
+    await page.viewport(1000, 900);
+    const box = mount(entry(14), 300);
+
+    // Each width changes how many dates fit, and with it the pager and the grid's height.
+    for (const width of ['700px', '320px', '700px', '300px']) {
+      box.style.width = width;
+      const all = width === '700px';
+      await expect.poll(() => shownDates().length).toBe(all ? 14 : 5);
+      await expect.poll(() => nextArrow().elements().length).toBe(all ? 0 : 1);
+    }
+    // Any loop is reported once the frame's notifications are through.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    expect(loops).toEqual([]);
+  } finally {
+    window.removeEventListener('error', onError);
+  }
+});
+
 test('on the entry grid, the pager is part of the header block: it lets the page pan vertically', () => {
   mount(entry(14), 300);
   const panY = CSS.supports('touch-action', 'pan-y pinch-zoom') ? 'pan-y pinch-zoom' : 'pan-y';

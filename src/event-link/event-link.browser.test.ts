@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { decode, encode } from './event-link';
 import { v1Fixtures } from './fixtures-v1';
 
-const { partlyAnswered, worstCase } = v1Fixtures;
+const { someResponses, worstCase } = v1Fixtures;
 
 describe.each(Object.entries(v1Fixtures))(
   'the frozen v1 fixture %s, in this browser',
@@ -74,7 +74,7 @@ describe('in a browser with Uint8Array.toBase64 and Uint8Array.fromBase64', () =
     const toBase64 = vi.spyOn(uint8ArrayPrototype as Required<Base64Methods>, 'toBase64');
     const fromBase64 = vi.spyOn(uint8ArrayClass as Required<Base64Methods>, 'fromBase64');
     try {
-      const { event } = partlyAnswered;
+      const { event } = someResponses;
       expect(await decode(await encode(event))).toEqual({ ok: true, event });
       expect(toBase64).toHaveBeenCalled();
       expect(fromBase64).toHaveBeenCalled();

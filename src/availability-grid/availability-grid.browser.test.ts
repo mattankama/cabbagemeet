@@ -329,6 +329,9 @@ const shownTooltips = () =>
 
 test('a slot shows its tooltip while it has keyboard focus', async () => {
   const { before } = mountBetweenFields(withTooltips());
+  // The slot under the mouse would win, and an earlier test file in the same tab can leave
+  // the mouse anywhere: it rests on the field before the grid.
+  await userEvent.hover(before);
   before.focus();
   expect(shownTooltips()).toEqual([]);
 
@@ -529,6 +532,24 @@ test('update can highlight slots: each run of them is outlined as one, and every
   expect(cells.map(outlineEdges)).toEqual(
     cells.map((_, index) => (index === 8 ? ['top', 'right', 'bottom', 'left'] : [])),
   );
+});
+
+test("a highlighted run's rows paint over the rows after them, so the rows below don't cover its outline", () => {
+  mount();
+  const rows = page.getByRole('row').elements().slice(1);
+  const raised = () =>
+    rows.map((row) => {
+      const style = getComputedStyle(row);
+      return style.position === 'relative' && style.zIndex === '1';
+    });
+  expect(raised()).toEqual([false, false, false, false]);
+
+  // Date 1, 9:30 to 10:30: the second and third rows.
+  grid?.update({ highlight: new Set([5, 6]) });
+  expect(raised()).toEqual([false, true, true, false]);
+
+  grid?.update({ highlight: new Set() });
+  expect(raised()).toEqual([false, false, false, false]);
 });
 
 test('an empty highlight outlines nothing and dims nothing', async () => {

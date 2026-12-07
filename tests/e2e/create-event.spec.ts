@@ -206,28 +206,74 @@ function values(fields: Locator): Promise<string[]> {
   return fields.evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value));
 }
 
-test('a counter appears near the limit, showing how much room is left', async ({ page }) => {
+test('a counter appears near the limit, showing how many more characters like the last one fit', async ({
+  page,
+}) => {
   await page.goto('./');
   const title = page.getByRole('textbox', { name: 'Title' });
   const name = page.getByRole('textbox', { name: 'Person 2' });
 
+  // It appears once a quarter of the bytes or less is left: 20 of 80, 8 of 32.
   await title.fill('a'.repeat(59));
   await name.fill('a'.repeat(23));
   await expect(page.getByText(/ left$/)).toHaveCount(0);
 
+  // Latin: a byte a letter.
   await title.fill('a'.repeat(60));
   await expect(page.getByText('20 left')).toBeVisible();
   await expect(title).toHaveAccessibleDescription('20 left');
   await title.fill('a'.repeat(80));
   await expect(title).toHaveAccessibleDescription('0 left');
 
+  // Hebrew: 2 bytes a letter. 12 letters leave 8 bytes, room for 4 more.
+  await name.fill('אבגדהוזחטיכל');
+  await expect(name).toHaveAccessibleDescription('4 left');
+  // Chinese: 3 bytes a character. 8 leave 8 bytes, room for 2 more; 10 leave 2, room for none.
   await name.fill('中'.repeat(8));
-  await expect(name).toHaveAccessibleDescription('8 left');
-  await name.fill('中'.repeat(10));
   await expect(name).toHaveAccessibleDescription('2 left');
+  await name.fill('中'.repeat(10));
+  await expect(name).toHaveAccessibleDescription('0 left');
+  // Emoji: 4 bytes each. 6 leave 8 bytes, room for 2 more.
+  await name.fill('🥬'.repeat(6));
+  await expect(name).toHaveAccessibleDescription('2 left');
+  // It goes by the last character typed.
+  await name.fill(`${'中'.repeat(8)}a`);
+  await expect(name).toHaveAccessibleDescription('7 left');
+
   await name.fill('');
   await expect(name).toHaveAccessibleDescription('');
   await expect(page.getByText(/ left$/)).toHaveCount(1);
+});
+
+test('under a field, nothing takes space until it shows a problem or a counter', async ({
+  page,
+}) => {
+  await page.goto('./');
+  const title = page.getByRole('textbox', { name: 'Title' });
+  /** The space between the title field and the bottom of its section, in px. */
+  const spaceBelow = async () => {
+    const field = await title.boundingBox();
+    const section = await page.getByRole('region', { name: 'Title' }).boundingBox();
+    if (!field || !section) throw new Error('The title field or its section is missing');
+    return Math.round(section.y + section.height - (field.y + field.height));
+  };
+  expect(await spaceBelow()).toBe(0);
+
+  await title.fill('a'.repeat(60));
+  await expect(page.getByText('20 left')).toBeVisible();
+  expect(await spaceBelow()).toBeGreaterThan(0);
+
+  await title.fill('');
+  await expect(page.getByText(/ left$/)).toHaveCount(0);
+  expect(await spaceBelow()).toBe(0);
+
+  await page.getByRole('button', { name: 'Next: your availability' }).click();
+  await expect(page.getByRole('region', { name: 'Title' }).getByText('Add a title.')).toBeVisible();
+  expect(await spaceBelow()).toBeGreaterThan(0);
+
+  await title.fill('Book club');
+  await expect(page.getByText('Add a title.')).toHaveCount(0);
+  expect(await spaceBelow()).toBe(0);
 });
 
 /** Every message the form can show for a problem. */

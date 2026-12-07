@@ -13,8 +13,10 @@
  *   `--ag-drag` while a finger pulls), with one CSS transition on `transform`. Reduced
  *   motion makes it instant.
  */
-import type { IsoDate } from '../event/event';
-import { type GridDom, utcDate } from './grid-dom';
+
+import { element, icon } from '../dom/dom';
+import { type IsoDate, utcDate } from '../event/event';
+import type { GridDom } from './grid-dom';
 
 /** px: below this, the dates page instead of all showing at once. */
 const MIN_COLUMN = 44;
@@ -32,33 +34,13 @@ const FLICK_WINDOW = 100;
 /** How far the dates follow a finger that pulls past the first or last page. */
 const EDGE_RESISTANCE = 0.3;
 
-const SVG = 'http://www.w3.org/2000/svg';
-
-/** An arrow button's chevron, drawn in a 24 px box. */
-function chevron(path: string) {
-  const svg = document.createElementNS(SVG, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('focusable', 'false');
-  const line = document.createElementNS(SVG, 'path');
-  line.setAttribute('d', path);
-  svg.append(line);
-  return svg;
-}
-
+/** An arrow button, with its chevron. */
 function arrow(className: string, label: string, path: string) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = `availability-grid__arrow ${className}`;
-  button.setAttribute('aria-label', label);
-  button.append(chevron(path));
-  return button;
-}
-
-function span(className: string) {
-  const node = document.createElement('span');
-  node.className = className;
-  return node;
+  return element(
+    'button',
+    { type: 'button', class: `availability-grid__arrow ${className}`, 'aria-label': label },
+    icon(path),
+  );
 }
 
 /** "Tue, Dec 1 – Sat, Dec 5": the first and last date on a page, in the device locale. */
@@ -81,7 +63,7 @@ export interface PagingOptions {
    * since a swipe on the slots paints; on a read-only grid, anywhere on it.
    */
   swipeOnSlots: boolean;
-  /** The date to keep on screen when the layout changes: the tab stop's. */
+  /** The index of the date to keep on screen when the layout changes: the tab stop's. */
   keepInView(): number;
   /** The dates on screen changed. */
   onPageChange(): void;
@@ -96,8 +78,8 @@ export interface Paging {
   shownDates(): { first: number; count: number };
   /** Whether the dates are moving: following a swipe, or sliding to a page. */
   readonly moving: boolean;
-  /** Slides to the page with a date, by index, unless it's on screen already. */
-  showDate(date: number): void;
+  /** Slides to the page with the date at `dateIndex`, unless it's on screen already. */
+  showDateAt(dateIndex: number): void;
   /** Stops listening, and takes the pager away. */
   dispose(): void;
 }
@@ -109,16 +91,17 @@ export function attachPaging(options: PagingOptions): Paging {
   // The arrows and the range label sit above the date headers, in the sticky header
   // block, but outside the grid: a grid holds only rows. The label is a polite live
   // region, so a page turn is announced.
-  const pager = document.createElement('div');
-  pager.className = 'availability-grid__pager';
+  const pager = element('div', { class: 'availability-grid__pager' });
   const previous = arrow('availability-grid__previous', 'Previous dates', 'M15 6l-6 6 6 6');
   const next = arrow('availability-grid__next', 'Next dates', 'M9 6l6 6-6 6');
-  const label = document.createElement('div');
-  label.className = 'availability-grid__range';
-  label.setAttribute('aria-live', 'polite');
-  const rangeDates = span('availability-grid__range-dates');
-  const rangePage = span('availability-grid__range-page');
-  label.append(rangeDates, rangePage);
+  const rangeDates = element('span', { class: 'availability-grid__range-dates' });
+  const rangePage = element('span', { class: 'availability-grid__range-page' });
+  const label = element(
+    'div',
+    { class: 'availability-grid__range', 'aria-live': 'polite' },
+    rangeDates,
+    rangePage,
+  );
   pager.append(previous, label, next);
   dom.grid.before(pager);
   /** Every row's strip slides the same way; the header's tells when a slide ends. */
@@ -236,7 +219,14 @@ export function attachPaging(options: PagingOptions): Paging {
   };
   layout();
 
-  const resizing = new ResizeObserver(layout);
+  // The fit rule changes the grid's size (the pager shows or hides), so it runs in the
+  // next frame rather than inside the observer's callback: changing an observed size there
+  // leaves the browser a notification it can't deliver ("ResizeObserver loop").
+  let relayout = 0;
+  const resizing = new ResizeObserver(() => {
+    cancelAnimationFrame(relayout);
+    relayout = requestAnimationFrame(layout);
+  });
   resizing.observe(dom.root);
 
   const listening = new AbortController();
@@ -349,14 +339,15 @@ export function attachPaging(options: PagingOptions): Paging {
     get moving() {
       return moving;
     },
-    showDate(date) {
-      if (date < 0 || date >= dates.length) return;
-      const to = Math.floor(date / columns);
+    showDateAt(dateIndex) {
+      if (dateIndex < 0 || dateIndex >= dates.length) return;
+      const to = Math.floor(dateIndex / columns);
       if (to !== page) slideTo(to);
     },
     dispose() {
       listening.abort();
       resizing.disconnect();
+      cancelAnimationFrame(relayout);
       pager.remove();
     },
   };

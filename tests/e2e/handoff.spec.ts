@@ -4,7 +4,7 @@ import { v1Fixtures } from '../../src/event-link/fixtures-v1';
 // Dates and times follow the device locale, so the tests fix it.
 test.use({ locale: 'en-US' });
 
-const { partlyAnswered } = v1Fixtures;
+const { someResponses } = v1Fixtures;
 
 /** Picks a pending participant's name on the event page. */
 async function pickName(page: Page, name: string) {
@@ -26,7 +26,7 @@ const isolated = (name: string) => `\u2068${name}\u2069`;
 test('after submitting, the handoff screen lists the pending participants and shows the new event link', async ({
   page,
 }) => {
-  await page.goto(`./#${partlyAnswered.payload}`);
+  await page.goto(`./#${someResponses.payload}`);
   const oldLink = page.url();
   await pickName(page, 'Chloé');
   await mondayNoon(page).tap();
@@ -74,7 +74,7 @@ test('Back from the handoff screen shows the new event link, and the old one is 
 }) => {
   // The tab was somewhere before the event link, so Back can step past it.
   await page.goto('./');
-  await page.goto(`./#${partlyAnswered.payload}`);
+  await page.goto(`./#${someResponses.payload}`);
   const historyLength = () => page.evaluate(() => history.length);
   const before = await historyLength();
   const newLink = await submitAsChloe(page);
@@ -85,6 +85,8 @@ test('Back from the handoff screen shows the new event link, and the old one is 
 
   expect(page.url()).toBe(newLink);
   await expectEventPageWithChloesResponse(page);
+  // The entry the app wrote for the new event link names its screen (ADR-0011).
+  expect(await page.evaluate(() => history.state)).toEqual({ screen: 'event-page' });
 
   // Back once more leaves the event: the old event link was never there to come back to.
   await page.goBack();
@@ -92,7 +94,7 @@ test('Back from the handoff screen shows the new event link, and the old one is 
 });
 
 test('Forward and reload on the handoff screen show it again', async ({ page }) => {
-  await page.goto(`./#${partlyAnswered.payload}`);
+  await page.goto(`./#${someResponses.payload}`);
   const newLink = await submitAsChloe(page);
   await page.goBack();
   await expectEventPageWithChloesResponse(page);
@@ -115,7 +117,7 @@ test('Forward and reload on the handoff screen show it again', async ({ page }) 
 test('a response submitted after reloading the entry screen hands off the same way', async ({
   page,
 }) => {
-  await page.goto(`./#${partlyAnswered.payload}`);
+  await page.goto(`./#${someResponses.payload}`);
   await pickName(page, 'Chloé');
   await page.reload();
   await mondayNoon(page).tap();
@@ -132,7 +134,7 @@ test('the new event link, opened in a fresh page, shows the event with that part
   page,
   context,
 }) => {
-  await page.goto(`./#${partlyAnswered.payload}`);
+  await page.goto(`./#${someResponses.payload}`);
   await submitAsChloe(page);
   const link = await eventLinkField(page).inputValue();
   // Nothing is stored on the device: the event link carries the response.
@@ -146,7 +148,7 @@ test('the new event link, opened in a fresh page, shows the event with that part
 });
 
 test('"Submit anyway" submits an empty response', async ({ page, context }) => {
-  await page.goto(`./#${partlyAnswered.payload}`);
+  await page.goto(`./#${someResponses.payload}`);
   await pickName(page, 'Chloé');
   await page.getByRole('button', { name: 'Submit' }).click();
 
