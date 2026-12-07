@@ -12,7 +12,12 @@ const { emptyResponse } = v1Fixtures;
 const mainHeading = (page: Page) => page.getByRole('heading', { level: 1 });
 const eventLinkField = (page: Page) => page.getByRole('textbox', { name: 'Event link' });
 
-/** Opens the event link as Chloé, marks 9:30 and submits: the event is now complete. */
+/**
+ * Opens the event link as Chloé, marks 9:30 and submits: the event is now complete. Waits
+ * for the handoff screen, as the submit lands after the click returns: it encodes the new
+ * event link and steps back in the tab's history before writing it (ADR-0011). Until then
+ * the address bar still holds the old event link, and a Back drops the submit.
+ */
 async function submitAsChloe(page: Page) {
   await page
     .getByRole('list', { name: 'Pick your name' })
@@ -20,6 +25,7 @@ async function submitAsChloe(page: Page) {
     .click();
   await page.getByRole('gridcell', { name: /^Friday, February 5, 9:30 AM to 10:00 AM,/ }).tap();
   await page.getByRole('button', { name: 'Submit' }).click();
+  await expect(mainHeading(page)).toHaveText('Everyone has responded');
 }
 
 test('the last submit says everyone has responded, and to send the link back to the host by name', async ({
