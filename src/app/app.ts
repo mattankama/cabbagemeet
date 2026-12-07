@@ -99,25 +99,28 @@ export function startApp(root: HTMLElement): () => void {
   /**
    * Pushes what the event link calls for, after the handoff screen of a complete event:
    * Results. The new entry names no screen, so Back returns to the handoff screen, and a
-   * reload shows Results again.
+   * reload shows Results again. `link` is the whole event link, which stays as it is.
    */
-  const pushSeeResults = (event: EventValue) => {
+  const pushSeeResults = (event: EventValue, link: string) => {
     // Only from the handoff screen, and only once.
     if (screenStateOf(history.state)?.screen !== 'handoff') return;
     history.pushState(null, '');
-    showNow(linkView(event));
+    showNow(linkView(event, link));
   };
 
   /** The handoff screen, for the event that `link` holds. */
   const handoffView = (event: EventValue, link: string): View => ({
-    screen: handoffScreen(event, link, { onSeeResults: () => pushSeeResults(event) }),
+    screen: handoffScreen(event, link, { onSeeResults: () => pushSeeResults(event, link) }),
     eventTitle: event.title,
   });
 
-  /** What an event link calls for: Results once the event is complete, else the event page. */
-  const linkView = (event: EventValue): View => ({
+  /**
+   * What an event link calls for: Results once the event is complete, else the event page.
+   * `link` is the whole event link.
+   */
+  const linkView = (event: EventValue, link: string): View => ({
     screen: isComplete(event)
-      ? resultsScreen(event)
+      ? resultsScreen(event, link)
       : eventPageScreen(event, { onPick: ({ index }) => pushEntry(event, index) }),
     eventTitle: event.title,
   });
@@ -164,7 +167,7 @@ export function startApp(root: HTMLElement): () => void {
       return entryView(event, state.participant);
     }
     if (state?.screen === 'handoff') return handoffView(event, eventLink(payload));
-    return linkView(event);
+    return linkView(event, eventLink(payload));
   };
 
   /**

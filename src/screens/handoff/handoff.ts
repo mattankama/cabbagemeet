@@ -69,10 +69,15 @@ export function handoffScreen(
   return {
     render(root) {
       main = element('main', 'page handoff');
+      // Both states share the link the same way.
+      const linkField = eventLinkField(link, {
+        title: event.title,
+        text: "Add when you're free, then pass it on.",
+      });
       if (isComplete(event)) {
-        main.append(...sendItBack(event), eventLinkField(link), seeResults(onSeeResults));
+        main.append(...sendItBack(event), linkField, seeResults(onSeeResults));
       } else {
-        main.append(...sendItOn(event), eventLinkField(link));
+        main.append(...sendItOn(event), linkField);
       }
       root.append(main);
     },

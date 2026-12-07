@@ -25,4 +25,66 @@
     outline: none;
     box-shadow: var(--shadow-focus);
   }
+
+  /* Copy, Share where there is one, then "Link copied" when it shows. */
+  .event-link-field__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-1-5);
+  }
+
+  /* Copy is an accent-filled pill; Share a quiet one whose edge is its only boundary. */
+  .event-link-field__copy,
+  .event-link-field__share {
+    min-height: 44px;
+    padding: var(--space-2) var(--space-6);
+    border-radius: var(--radius-full);
+    font-weight: var(--weight-semibold);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--motion-fast) var(--ease-standard);
+  }
+
+  .event-link-field__copy {
+    border: none;
+    background-color: var(--color-accent);
+    color: var(--color-accent-contrast);
+  }
+
+  .event-link-field__share {
+    border: var(--border-width-control) solid var(--color-border-control);
+    background-color: var(--color-surface-raised);
+  }
+
+  @media (hover: hover) {
+    .event-link-field__copy:hover {
+      background-color: var(--color-accent-hover);
+    }
+    .event-link-field__share:hover {
+      background-color: var(--color-hover);
+    }
+  }
+  .event-link-field__share:active {
+    background-color: var(--color-pressed);
+  }
+
+  /* The live region stays in place; "Link copied" fades in inside it on each copy. */
+  .event-link-field__confirmation {
+    margin-inline-start: var(--space-2);
+    color: var(--color-accent);
+    font-weight: var(--weight-semibold);
+  }
+
+  .event-link-field__copied {
+    transition: opacity var(--motion-base) var(--ease-standard);
+  }
+
+  /* Browsers without @starting-style show it at once. */
+  @starting-style {
+    .event-link-field__copied {
+      opacity: 0;
+    }
+  }
 }

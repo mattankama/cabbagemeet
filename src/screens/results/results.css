@@ -15,6 +15,11 @@
     gap: var(--space-3);
   }
 
+  /* The event link to send on to the group, set apart from the list above it. */
+  .results__ranking > .event-link-field {
+    margin-block-start: var(--space-3);
+  }
+
   .results__heading {
     font-size: var(--text-lg);
     font-weight: var(--weight-semibold);
