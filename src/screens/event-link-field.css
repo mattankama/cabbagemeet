@@ -1,0 +1,28 @@
+@layer components {
+  .event-link-field {
+    display: grid;
+    gap: var(--space-1-5);
+  }
+
+  .event-link-field__label {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+  }
+
+  /* A text field: the fill and the control edge, its only boundary. */
+  .event-link-field__input {
+    width: 100%;
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width-control) solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    background-color: var(--color-fill);
+    font-size: var(--text-lg);
+    text-overflow: ellipsis;
+  }
+  .event-link-field__input:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+  }
+}

@@ -2,7 +2,7 @@ import {
   type AvailabilityGrid,
   mountAvailabilityGrid,
 } from '../../availability-grid/availability-grid';
-import { type EventValue, pendingParticipants } from '../../event/event';
+import { type EventValue, pendingParticipants, type RosterEntry } from '../../event/event';
 import { heatmapSlots } from '../heatmap-slots';
 import type { Screen } from '../screen';
 import './event-page.css';
@@ -15,12 +15,17 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', 
   return node;
 }
 
+export interface EventPageOptions {
+  /** Called when a pending participant picks their name. */
+  readonly onPick?: (participant: RosterEntry) => void;
+}
+
 /**
  * The event page, for an event link that isn't complete: the title, the pending
  * participants' names to pick from, and the read-only heatmap of every response so far.
  * Pending participants count as unknown, not busy.
  */
-export function eventPageScreen(event: EventValue): Screen {
+export function eventPageScreen(event: EventValue, { onPick }: EventPageOptions = {}): Screen {
   let main: HTMLElement | undefined;
   let grid: AvailabilityGrid | undefined;
 
@@ -36,10 +41,11 @@ export function eventPageScreen(event: EventValue): Screen {
       prompt.id = 'event-page-prompt';
       const names = element('ul', 'event-page__names');
       names.setAttribute('aria-labelledby', prompt.id);
-      for (const { name } of pending) {
-        const button = element('button', 'event-page__name', name);
+      for (const participant of pending) {
+        const button = element('button', 'event-page__name', participant.name);
         button.type = 'button';
         button.dir = 'auto';
+        button.addEventListener('click', () => onPick?.(participant));
         const item = element('li');
         item.append(button);
         names.append(item);
