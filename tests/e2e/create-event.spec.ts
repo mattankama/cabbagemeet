@@ -1,4 +1,4 @@
-import { expect, type Locator, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 // The create-event screen at the empty URL (spec #5, "create-event").
 
@@ -228,4 +228,150 @@ test('a counter appears near the limit, showing how much room is left', async ({
   await name.fill('');
   await expect(name).toHaveAccessibleDescription('');
   await expect(page.getByText(/ left$/)).toHaveCount(1);
+});
+
+/** Every message the form can show for a problem. */
+const problemMessages =
+  /^(Add a title\.|Pick at least one date\.|End the time window after it starts\.|Add your name\.|Add a name or remove this field\.|Two people can't have the same name\.|Add at least one other person\.)$/;
+
+/** Picks a date on the form's calendar, such as "December 20, 2026". */
+async function pickDate(page: Page, date: string) {
+  await page.getByRole('region', { name: 'Dates' }).getByRole('gridcell', { name: date }).click();
+}
+
+test.describe('"Next: your availability" shows every problem at once, next to its field', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-06T12:00:00-05:00'));
+  });
+
+  test('an empty form', async ({ page }) => {
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Next: your availability' }).click();
+
+    const title = page.getByRole('textbox', { name: 'Title' });
+    await expect(title).toHaveAccessibleDescription('Add a title.');
+    await expect(title).toHaveAttribute('aria-invalid', 'true');
+    await expect(
+      page.getByRole('region', { name: 'Title' }).getByText('Add a title.'),
+    ).toBeVisible();
+
+    const dates = page.getByRole('region', { name: 'Dates' });
+    await expect(dates.getByText('Pick at least one date.')).toBeVisible();
+    await expect(dates.getByRole('grid')).toHaveAccessibleDescription(/^Pick at least one date\./);
+
+    const people = page.getByRole('region', { name: 'People' });
+    const yourName = people.getByRole('textbox', { name: 'Your name' });
+    await expect(yourName).toHaveAccessibleDescription('Add your name.');
+    await expect(yourName).toHaveAttribute('aria-invalid', 'true');
+    const person2 = people.getByRole('textbox', { name: 'Person 2' });
+    await expect(person2).toHaveAccessibleDescription('Add a name or remove this field.');
+    await expect(person2).toHaveAttribute('aria-invalid', 'true');
+
+    const times = page.getByRole('region', { name: 'Times' });
+    await expect(times.getByRole('combobox', { name: 'End' })).toHaveAccessibleDescription('');
+    await expect(page.locator('[aria-invalid="true"]')).toHaveCount(3);
+    // Focus goes to the first problem.
+    await expect(title).toBeFocused();
+  });
+
+  test('a time window that ends before it starts, or when it starts', async ({ page }) => {
+    await page.goto('./');
+    const start = page.getByRole('combobox', { name: 'Start' });
+    const end = page.getByRole('combobox', { name: 'End' });
+    const next = page.getByRole('button', { name: 'Next: your availability' });
+
+    await start.selectOption({ label: '5:00 PM' });
+    await end.selectOption({ label: '9:00 AM' });
+    await next.click();
+    await expect(end).toHaveAccessibleDescription('End the time window after it starts.');
+    await expect(end).toHaveAttribute('aria-invalid', 'true');
+    await expect(
+      page.getByRole('region', { name: 'Times' }).getByText('End the time window after it starts.'),
+    ).toBeVisible();
+
+    await end.selectOption({ label: '5:00 PM' });
+    await expect(end).toHaveAccessibleDescription('');
+    await next.click();
+    await expect(end).toHaveAccessibleDescription('End the time window after it starts.');
+
+    await end.selectOption({ label: 'Midnight' });
+    await next.click();
+    await expect(end).toHaveAccessibleDescription('');
+  });
+
+  test('names that differ only in case, Unicode form or surrounding spaces', async ({ page }) => {
+    await page.goto('./');
+    const people = page.getByRole('region', { name: 'People' });
+    const add = people.getByRole('button', { name: 'Add a person' });
+    await add.click();
+    await add.click();
+    const acute = String.fromCodePoint(0x301);
+    await people.getByRole('textbox', { name: 'Your name' }).fill('José');
+    await people.getByRole('textbox', { name: 'Person 2' }).fill(`JOSE${acute}`);
+    await people.getByRole('textbox', { name: 'Person 3' }).fill('Ben');
+    await people.getByRole('textbox', { name: 'Person 4' }).fill('  josé ');
+    await page.getByRole('button', { name: 'Next: your availability' }).click();
+
+    const duplicate = "Two people can't have the same name.";
+    await expect(people.getByRole('textbox', { name: 'Your name' })).toHaveAccessibleDescription(
+      '',
+    );
+    await expect(people.getByRole('textbox', { name: 'Person 2' })).toHaveAccessibleDescription(
+      duplicate,
+    );
+    await expect(people.getByRole('textbox', { name: 'Person 3' })).toHaveAccessibleDescription('');
+    await expect(people.getByRole('textbox', { name: 'Person 4' })).toHaveAccessibleDescription(
+      duplicate,
+    );
+    await expect(people.getByText(duplicate)).toHaveCount(2);
+  });
+
+  test('a roster with nobody else on it', async ({ page }) => {
+    await page.goto('./');
+    const people = page.getByRole('region', { name: 'People' });
+    await people.getByRole('textbox', { name: 'Your name' }).fill('Ana');
+    await people.getByRole('button', { name: 'Remove person 2' }).click();
+    await page.getByRole('textbox', { name: 'Title' }).fill('Dinner');
+    await pickDate(page, 'December 20, 2026');
+    await page.getByRole('button', { name: 'Next: your availability' }).click();
+
+    const add = people.getByRole('button', { name: 'Add a person' });
+    await expect(add).toHaveAccessibleDescription('Add at least one other person.');
+    await expect(people.getByText('Add at least one other person.')).toBeVisible();
+    await expect(add).toBeFocused();
+    await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0);
+  });
+
+  test('a message goes once its field changes', async ({ page }) => {
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Next: your availability' }).click();
+    const title = page.getByRole('textbox', { name: 'Title' });
+    const dates = page.getByRole('region', { name: 'Dates' });
+    const yourName = page.getByRole('textbox', { name: 'Your name' });
+    const person2 = page.getByRole('textbox', { name: 'Person 2' });
+    await expect(page.locator('[aria-invalid="true"]')).toHaveCount(3);
+
+    await title.fill('Dinner');
+    await expect(title).toHaveAccessibleDescription('');
+    await expect(title).not.toHaveAttribute('aria-invalid');
+    await pickDate(page, 'December 20, 2026');
+    await expect(dates.getByText('Pick at least one date.')).toHaveCount(0);
+    await yourName.fill('Ana');
+    await expect(yourName).toHaveAccessibleDescription('');
+    await expect(person2).toHaveAccessibleDescription('Add a name or remove this field.');
+    await person2.fill('Ben');
+    await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0);
+  });
+
+  test('a valid form shows no problem', async ({ page }) => {
+    await page.goto('./');
+    await page.getByRole('textbox', { name: 'Title' }).fill('Dinner');
+    await pickDate(page, 'December 20, 2026');
+    await page.getByRole('textbox', { name: 'Your name' }).fill('Ana');
+    await page.getByRole('textbox', { name: 'Person 2' }).fill('Ben');
+    await page.getByRole('button', { name: 'Next: your availability' }).click();
+
+    await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0);
+    await expect(page.getByText(problemMessages)).toHaveCount(0);
+  });
 });
