@@ -5,6 +5,7 @@ import {
 import type { EventValue, Response, SlotIndex } from '../../event/event';
 import { heatmapSlots } from '../heatmap-slots';
 import type { Screen } from '../screen';
+import { timeZoneNote } from '../time-zone-note';
 import './availability-entry.css';
 
 /** One element, with its class and text. */
@@ -120,7 +121,7 @@ export function availabilityEntryScreen(
       submitting.append(submitButton, note, dialog);
 
       main = element('main', 'page availability-entry');
-      main.append(title, answeringAs, caption, gridContainer, submitting);
+      main.append(title, answeringAs, ...timeZoneNote(event), caption, gridContainer, submitting);
       root.append(main);
 
       grid = mountAvailabilityGrid(gridContainer, {
