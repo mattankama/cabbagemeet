@@ -75,15 +75,20 @@ export function attachPainting(options: PaintingOptions): Painting {
   /** Ends a keyboard rectangle, if one is running. */
   const endKeyboardRectangle = () => step({ type: 'up', pointerId: KEYBOARD });
 
-  /** Where the slots of the dates on screen are now, and the part of them that shows. */
+  /**
+   * Where the slots of the dates on screen are, and the part of them that shows. Sideways,
+   * that's where they settle: while the dates slide to a page, a press lands on the slot
+   * that comes to rest under it.
+   */
   const slotArea = (): SlotArea => {
     const { first, count } = shownDates();
     const topLeft = dom.slots[first * slotsPerDate]?.getBoundingClientRect();
     const bottomRight = dom.slots[(first + count) * slotsPerDate - 1]?.getBoundingClientRect();
+    const left = dom.dateWindow.getBoundingClientRect().left;
     const rect = {
-      left: topLeft?.left ?? 0,
+      left,
       top: topLeft?.top ?? 0,
-      right: bottomRight?.right ?? 0,
+      right: left + count * (topLeft?.width ?? 0),
       bottom: bottomRight?.bottom ?? 0,
     };
     return {

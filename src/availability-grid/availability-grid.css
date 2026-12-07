@@ -7,13 +7,16 @@
     position: relative; /* the tooltip's containing block */
     --ag-gutter-width: 44px; /* fits "12 PM" and "00:00" */
     --ag-slot-pitch: 24px; /* the full slot is the target; the 2px gap is drawn inside it */
+    --ag-target: 44px; /* the smallest touch target: the pager's arrows */
 
     /*
-     * Date columns share the width equally and stop at --grid-column-max-width; a grid
-     * narrower than its container sits at the left (ADR-0010). --ag-dates is the
-     * number of dates, set by the script.
+     * Set by the script: --ag-dates is the number of dates, --ag-columns the number
+     * on screen at once (every date, or a page of them), --ag-page the page shown and
+     * --ag-drag how far a swipe has pulled the dates.
      */
-    max-width: calc(var(--ag-gutter-width) + var(--ag-dates) * var(--grid-column-max-width));
+    --ag-columns: var(--ag-dates);
+    --ag-page: 0;
+    --ag-drag: 0px;
 
     /* A long press shows a tooltip, not a text selection or a callout. */
     -webkit-user-select: none;
@@ -21,18 +24,132 @@
     -webkit-touch-callout: none;
   }
 
-  .availability-grid__row {
-    display: grid;
-    grid-template-columns: var(--ag-gutter-width) repeat(var(--ag-dates), minmax(0, 1fr));
+  /*
+   * Date columns share the width equally and stop at --grid-column-max-width; a grid
+   * narrower than its container sits at the left (ADR-0010).
+   */
+  .availability-grid__grid {
+    max-width: calc(var(--ag-gutter-width) + var(--ag-columns) * var(--grid-column-max-width));
   }
 
-  /* The date header stays at the top of the page while the slots scroll under it. */
+  .availability-grid__row {
+    display: grid;
+    grid-template-columns: var(--ag-gutter-width) minmax(0, 1fr);
+  }
+
+  /*
+   * Each row's window onto the dates on screen, and the strip of every date inside it:
+   * a page of the strip shows at a time. Only the sideways overflow is clipped, so a
+   * focused slot's ring still shows above and below it.
+   */
+  .availability-grid__dates {
+    min-width: 0;
+  }
+  .availability-grid[data-paged] .availability-grid__dates {
+    overflow-x: clip;
+  }
+  .availability-grid__strip {
+    display: grid;
+    grid-template-columns: repeat(var(--ag-dates), minmax(0, 1fr));
+    width: calc(100% * var(--ag-dates) / var(--ag-columns));
+  }
+  .availability-grid[data-paged] .availability-grid__strip {
+    /*
+     * A page is the window's width: --ag-columns of the strip's --ag-dates columns.
+     * --ag-drag is how far a swipe has pulled the strip from its page.
+     */
+    transform: translate3d(
+      calc(var(--ag-page) * -100% * var(--ag-columns) / var(--ag-dates) + var(--ag-drag)),
+      0,
+      0
+    );
+  }
+  /* A page turn slides (instant under reduced motion, where the token is 0ms). */
+  .availability-grid[data-sliding] .availability-grid__strip {
+    transition: transform var(--motion-base) var(--ease-standard);
+  }
+
+  /*
+   * The header block stays at the top of the page while the slots scroll under it: the
+   * pager, then the date headers just below it. The pager sits outside the grid (a grid
+   * holds only rows), so the two stick separately; --ag-pager-height is set by the script.
+   */
+  .availability-grid__pager,
   .availability-grid__head {
     position: sticky;
-    top: 0;
     z-index: 2;
     background-color: var(--color-bg);
+  }
+  .availability-grid__pager {
+    top: 0;
+  }
+  .availability-grid__head {
+    top: var(--ag-pager-height, 0px);
     border-block-end: var(--border-width) solid var(--color-border);
+  }
+
+  /* The pager: discreet arrows either side of the range label, as wide as the grid. */
+  .availability-grid__pager {
+    display: grid;
+    grid-template-columns: var(--ag-target) minmax(0, 1fr) var(--ag-target);
+    align-items: center;
+    max-width: calc(var(--ag-gutter-width) + var(--ag-columns) * var(--grid-column-max-width));
+  }
+  .availability-grid__pager[hidden] {
+    display: none;
+  }
+
+  /* A muted chevron with no circle behind it; the 44px button is the tap area. */
+  .availability-grid__arrow {
+    display: grid;
+    place-items: center;
+    width: var(--ag-target);
+    height: var(--ag-target);
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--color-subtle);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color var(--motion-fast) var(--ease-standard);
+  }
+  .availability-grid__arrow svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .availability-grid__arrow:active {
+    color: var(--color-text);
+  }
+  @media (hover: hover) {
+    .availability-grid__arrow:not([aria-disabled="true"]):hover {
+      color: var(--color-text);
+    }
+  }
+  .availability-grid__arrow[aria-disabled="true"] {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
+
+  /* The dates on screen, with "1 of 3" under them. */
+  .availability-grid__range {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    text-align: center;
+    font-variant-numeric: var(--numeric);
+  }
+  .availability-grid__range-page {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
   }
 
   .availability-grid__date {
@@ -91,6 +208,14 @@
     position: relative;
     z-index: 1;
     box-shadow: var(--shadow-focus-slot);
+  }
+  /*
+   * When the dates page, each row's strip slides, so it paints as a layer of its own:
+   * the focused slot's row goes over the rows after it, or they'd cover the ring.
+   */
+  .availability-grid__row:focus-within {
+    position: relative;
+    z-index: 1;
   }
 
   /*
@@ -177,15 +302,18 @@
    * Entry slots own touch (ADR-0009): a finger on a slot always paints. touch-action
    * applies as the intersection up the ancestor chain, so nothing else in the grid sets
    * none, and the page scrolls from the gutter, the header and everything around. The
-   * header block pans the page vertically; a sideways swipe there pages the dates.
+   * header block (the pager and the date headers) pans the page vertically; a sideways
+   * swipe there pages the dates.
    */
   .availability-grid[data-mode="entry"] .availability-grid__slot {
     touch-action: none;
   }
+  .availability-grid[data-mode="entry"] .availability-grid__pager,
   .availability-grid[data-mode="entry"] .availability-grid__head {
     touch-action: pan-y;
   }
   @supports (touch-action: pan-y pinch-zoom) {
+    .availability-grid[data-mode="entry"] .availability-grid__pager,
     .availability-grid[data-mode="entry"] .availability-grid__head {
       touch-action: pan-y pinch-zoom;
     }
