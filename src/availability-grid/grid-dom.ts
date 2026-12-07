@@ -8,6 +8,8 @@
  * on screen, beside the row's header. Paging slides every strip by one shared offset,
  * while the row headers (the corner and the time gutter) stay put.
  */
+
+import { element } from '../dom/dom';
 import {
   clockTime,
   dateName,
@@ -29,19 +31,6 @@ function headerFormats() {
     return (date: IsoDate) => format.format(utcDate(date));
   };
   return { weekday: formatter({ weekday: 'short' }), day: formatter({ day: 'numeric' }) };
-}
-
-function element(
-  tag: 'div' | 'span',
-  className: string,
-  attributes: Record<string, string> = {},
-  text = '',
-) {
-  const node = document.createElement(tag);
-  node.className = className;
-  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
-  node.textContent = text;
-  return node;
 }
 
 /** Shows whether a slot is in your selection (entry grid only). */
@@ -91,9 +80,10 @@ export interface GridDom {
 
 export function buildGridDom(input: AvailabilityGridInput): GridDom {
   const format = headerFormats();
-  const root = element('div', 'availability-grid', { 'data-mode': input.mode });
+  const root = element('div', { class: 'availability-grid', 'data-mode': input.mode });
   root.style.setProperty('--ag-dates', String(input.dates.length));
-  const grid = element('div', 'availability-grid__grid', {
+  const grid = element('div', {
+    class: 'availability-grid__grid',
     role: 'grid',
     'aria-label': input.label,
     // A read-only grid selects nothing; on the entry grid, you select any number of slots.
@@ -104,26 +94,27 @@ export function buildGridDom(input: AvailabilityGridInput): GridDom {
 
   // The corner above the time gutter is an empty header, so each date header sits in
   // the same column as its slots.
-  const headerRow = element('div', 'availability-grid__row', { role: 'row' });
-  const corner = element('div', 'availability-grid__corner', { role: 'columnheader' });
+  const headerRow = element('div', { class: 'availability-grid__row', role: 'row' });
+  const corner = element('div', { class: 'availability-grid__corner', role: 'columnheader' });
   headerRow.append(corner);
   const { window: dateWindow, strip: dateStrip } = addDates(headerRow);
   for (const date of input.dates) {
     // Its accessible name is the date in full: "Tuesday, December 8".
-    const header = element('div', 'availability-grid__date', {
+    const header = element('div', {
+      class: 'availability-grid__date',
       role: 'columnheader',
       'aria-label': dateName(date),
     });
     header.append(
-      element('span', 'availability-grid__weekday', {}, format.weekday(date)),
-      element('span', 'availability-grid__day', {}, format.day(date)),
+      element('span', { class: 'availability-grid__weekday' }, format.weekday(date)),
+      element('span', { class: 'availability-grid__day' }, format.day(date)),
     );
     dateStrip.append(header);
   }
-  const head = element('div', 'availability-grid__head', { role: 'rowgroup' });
+  const head = element('div', { class: 'availability-grid__head', role: 'rowgroup' });
   head.append(headerRow);
 
-  const body = element('div', 'availability-grid__body', { role: 'rowgroup' });
+  const body = element('div', { class: 'availability-grid__body', role: 'rowgroup' });
   const perDate = slotsPerDate(input.timeWindow);
   const slots: HTMLElement[] = [];
   for (let slot = 0; slot < perDate; slot++) {
@@ -131,19 +122,22 @@ export function buildGridDom(input: AvailabilityGridInput): GridDom {
     // The gutter is labelled on the hour ("9 AM"); every row header has the full time
     // ("9:30 AM") as its name.
     const label = minutes % 60 === 0 ? hourLabel(minutes) : '';
-    const row = element('div', 'availability-grid__row', { role: 'row' });
+    const row = element('div', { class: 'availability-grid__row', role: 'row' });
     row.append(
       element(
         'div',
-        'availability-grid__time',
-        { role: 'rowheader', 'aria-label': clockTime(minutes) },
+        { class: 'availability-grid__time', role: 'rowheader', 'aria-label': clockTime(minutes) },
         label,
       ),
     );
     const { strip } = addDates(row);
     input.dates.forEach((_, date) => {
       const index = date * perDate + slot;
-      const cell = element('div', 'availability-grid__slot', { role: 'gridcell', tabindex: '-1' });
+      const cell = element('div', {
+        class: 'availability-grid__slot',
+        role: 'gridcell',
+        tabindex: '-1',
+      });
       showSlot(cell, input.slots[index]);
       slots[index] = cell;
       strip.append(cell);
@@ -161,8 +155,8 @@ export function buildGridDom(input: AvailabilityGridInput): GridDom {
  * date inside it. Neither has a role, so the cells still belong to the row.
  */
 function addDates(row: HTMLElement) {
-  const window = element('div', 'availability-grid__dates');
-  const strip = element('div', 'availability-grid__strip');
+  const window = element('div', { class: 'availability-grid__dates' });
+  const strip = element('div', { class: 'availability-grid__strip' });
   window.append(strip);
   row.append(window);
   return { window, strip };

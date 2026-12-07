@@ -1,3 +1,4 @@
+import { element, icon } from '../../dom/dom';
 import {
   clockTime,
   createEvent,
@@ -80,50 +81,23 @@ function problemMessage(problem: EventProblem): string {
   }
 }
 
-/** Builds an element with attributes and children. `class` sets its class. */
-function h<Tag extends keyof HTMLElementTagNameMap>(
-  tag: Tag,
-  attributes: Record<string, string> = {},
-  ...children: (Node | string)[]
-): HTMLElementTagNameMap[Tag] {
-  const node = document.createElement(tag);
-  for (const [name, value] of Object.entries(attributes)) {
-    if (name === 'class') node.className = value;
-    else node.setAttribute(name, value);
-  }
-  node.append(...children);
-  return node;
-}
-
-/** A button's icon, drawn by an SVG path in a 24 px box. */
-function icon(path: string): SVGSVGElement {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('width', '20');
-  svg.setAttribute('height', '20');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('focusable', 'false');
-  svg.innerHTML = `<path d="${path}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
-  return svg;
-}
-
 /** A labelled section of the form, with its heading. */
 function section(name: string, heading: Node | string, ...children: Node[]) {
   const headingId = `create-event-${name}-heading`;
-  return h(
+  return element(
     'section',
     { class: 'create-event__section', 'aria-labelledby': headingId },
-    h('h2', { id: headingId }, heading),
+    element('h2', { id: headingId }, heading),
     ...children,
   );
 }
 
 /** A select of whole hours, `from` to `to`, in the device's time format, with `selected` picked. */
 function hourSelect(id: string, from: number, to: number, selected: number) {
-  const select = h('select', { id, class: 'create-event__select' });
+  const select = element('select', { id, class: 'create-event__select' });
   for (let hour = from; hour <= to; hour++) {
     const label = hour === 24 ? 'Midnight' : clockTime(hour * 60);
-    const option = h('option', { value: String(hour) }, label);
+    const option = element('option', { value: String(hour) }, label);
     option.selected = hour === selected;
     select.append(option);
   }
@@ -141,7 +115,7 @@ interface ProblemSlot {
  * description, before anything already there, such as a counter.
  */
 function problemSlot(control: HTMLElement): ProblemSlot {
-  const message = h('p', { id: `${control.id}-problem`, class: 'create-event__problem' });
+  const message = element('p', { id: `${control.id}-problem`, class: 'create-event__problem' });
   message.hidden = true;
   const describedBy = [message.id, control.getAttribute('aria-describedby')];
   control.setAttribute('aria-describedby', describedBy.filter(Boolean).join(' '));
@@ -188,7 +162,7 @@ export function createEventScreen(options: CreateEventOptions = {}): Screen {
         const { input, counter } = byteLimitedInput(id, value, maxBytes, clear, signal);
         input.setAttribute('aria-describedby', counter.id);
         problem = problemSlot(input);
-        const below = h('div', { class: 'create-event__below' }, problem.message, counter);
+        const below = element('div', { class: 'create-event__below' }, problem.message, counter);
         return { input, problem, below };
       };
 
@@ -196,7 +170,7 @@ export function createEventScreen(options: CreateEventOptions = {}): Screen {
 
       // Dates picked before today can't be offered any more.
       let dates: readonly IsoDate[] = form.dates.filter((date) => date >= today);
-      const calendar = h('div', { class: 'create-event__calendar' });
+      const calendar = element('div', { class: 'create-event__calendar' });
 
       const start = hourSelect('create-event-start', 0, 23, form.timeWindow.start);
       const end = hourSelect('create-event-end', 1, 24, form.timeWindow.end);
@@ -208,8 +182,8 @@ export function createEventScreen(options: CreateEventOptions = {}): Screen {
       const hostName = textField('create-event-name-0', form.names[0] ?? '', NAME_MAX_BYTES);
 
       // The other participants' names: a field each, with a button that removes it.
-      const others = h('ul', { class: 'create-event__others', role: 'list' });
-      const addPerson = h(
+      const others = element('ul', { class: 'create-event__others', role: 'list' });
+      const addPerson = element(
         'button',
         { id: 'create-event-add-person', type: 'button', class: 'create-event__add' },
         icon('M12 5v14M5 12h14'),
@@ -230,17 +204,17 @@ export function createEventScreen(options: CreateEventOptions = {}): Screen {
       const addOther = (name: string, added = false) => {
         const field = textField(`create-event-name-${++nameIds}`, name, NAME_MAX_BYTES);
         field.input.placeholder = 'Name';
-        const remove = h(
+        const remove = element(
           'button',
           { type: 'button', class: 'create-event__remove' },
           icon('M6 6l12 12M18 6 6 18'),
         );
-        const item = h(
+        const item = element(
           'li',
           added
             ? { class: 'create-event__other', 'data-added': '' }
             : { class: 'create-event__other' },
-          h('div', { class: 'create-event__other-row' }, field.input, remove),
+          element('div', { class: 'create-event__other-row' }, field.input, remove),
           field.below,
         );
         const other = { input: field.input, problem: field.problem, remove };
@@ -273,28 +247,33 @@ export function createEventScreen(options: CreateEventOptions = {}): Screen {
         { signal },
       );
 
-      const formElement = h(
+      const formElement = element(
         'form',
         { class: 'create-event__form', novalidate: '' },
-        section('title', h('label', { for: title.input.id }, 'Title'), title.input, title.below),
+        section(
+          'title',
+          element('label', { for: title.input.id }, 'Title'),
+          title.input,
+          title.below,
+        ),
         section('dates', 'Dates', calendar),
         section(
           'times',
           'Times',
-          h(
+          element(
             'div',
             { class: 'create-event__times' },
-            h(
+            element(
               'div',
               { class: 'create-event__field' },
-              h('label', { class: 'create-event__label', for: start.id }, 'Start'),
-              h('span', { class: 'create-event__select-box' }, start),
+              element('label', { class: 'create-event__label', for: start.id }, 'Start'),
+              element('span', { class: 'create-event__select-box' }, start),
             ),
-            h(
+            element(
               'div',
               { class: 'create-event__field' },
-              h('label', { class: 'create-event__label', for: end.id }, 'End'),
-              h('span', { class: 'create-event__select-box' }, end),
+              element('label', { class: 'create-event__label', for: end.id }, 'End'),
+              element('span', { class: 'create-event__select-box' }, end),
             ),
           ),
           timeProblem.message,
@@ -302,19 +281,28 @@ export function createEventScreen(options: CreateEventOptions = {}): Screen {
         section(
           'people',
           'People',
-          h(
+          element(
             'div',
             { class: 'create-event__field' },
-            h('label', { class: 'create-event__label', for: hostName.input.id }, 'Your name'),
+            element('label', { class: 'create-event__label', for: hostName.input.id }, 'Your name'),
             hostName.input,
             hostName.below,
           ),
           others,
-          h('div', { class: 'create-event__field' }, addPerson, rosterProblem.message),
+          element('div', { class: 'create-event__field' }, addPerson, rosterProblem.message),
         ),
-        h('button', { class: 'create-event__next', type: 'submit' }, 'Next: your availability'),
+        element(
+          'button',
+          { class: 'create-event__next', type: 'submit' },
+          'Next: your availability',
+        ),
       );
-      main = h('main', { class: 'page create-event' }, h('h1', {}, 'Create an event'), formElement);
+      main = element(
+        'main',
+        { class: 'page create-event' },
+        element('h1', {}, 'Create an event'),
+        formElement,
+      );
       root.append(main);
 
       const monthCalendar = mountMonthCalendar(calendar, {

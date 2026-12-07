@@ -13,6 +13,8 @@
  *   `--ag-drag` while a finger pulls), with one CSS transition on `transform`. Reduced
  *   motion makes it instant.
  */
+
+import { element, icon } from '../dom/dom';
 import { type IsoDate, utcDate } from '../event/event';
 import type { GridDom } from './grid-dom';
 
@@ -32,33 +34,13 @@ const FLICK_WINDOW = 100;
 /** How far the dates follow a finger that pulls past the first or last page. */
 const EDGE_RESISTANCE = 0.3;
 
-const SVG = 'http://www.w3.org/2000/svg';
-
-/** An arrow button's chevron, drawn in a 24 px box. */
-function chevron(path: string) {
-  const svg = document.createElementNS(SVG, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('focusable', 'false');
-  const line = document.createElementNS(SVG, 'path');
-  line.setAttribute('d', path);
-  svg.append(line);
-  return svg;
-}
-
+/** An arrow button, with its chevron. */
 function arrow(className: string, label: string, path: string) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = `availability-grid__arrow ${className}`;
-  button.setAttribute('aria-label', label);
-  button.append(chevron(path));
-  return button;
-}
-
-function span(className: string) {
-  const node = document.createElement('span');
-  node.className = className;
-  return node;
+  return element(
+    'button',
+    { type: 'button', class: `availability-grid__arrow ${className}`, 'aria-label': label },
+    icon(path),
+  );
 }
 
 /** "Tue, Dec 1 – Sat, Dec 5": the first and last date on a page, in the device locale. */
@@ -109,16 +91,17 @@ export function attachPaging(options: PagingOptions): Paging {
   // The arrows and the range label sit above the date headers, in the sticky header
   // block, but outside the grid: a grid holds only rows. The label is a polite live
   // region, so a page turn is announced.
-  const pager = document.createElement('div');
-  pager.className = 'availability-grid__pager';
+  const pager = element('div', { class: 'availability-grid__pager' });
   const previous = arrow('availability-grid__previous', 'Previous dates', 'M15 6l-6 6 6 6');
   const next = arrow('availability-grid__next', 'Next dates', 'M9 6l6 6-6 6');
-  const label = document.createElement('div');
-  label.className = 'availability-grid__range';
-  label.setAttribute('aria-live', 'polite');
-  const rangeDates = span('availability-grid__range-dates');
-  const rangePage = span('availability-grid__range-page');
-  label.append(rangeDates, rangePage);
+  const rangeDates = element('span', { class: 'availability-grid__range-dates' });
+  const rangePage = element('span', { class: 'availability-grid__range-page' });
+  const label = element(
+    'div',
+    { class: 'availability-grid__range', 'aria-live': 'polite' },
+    rangeDates,
+    rangePage,
+  );
   pager.append(previous, label, next);
   dom.grid.before(pager);
   /** Every row's strip slides the same way; the header's tells when a slide ends. */

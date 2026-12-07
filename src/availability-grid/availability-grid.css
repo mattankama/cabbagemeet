@@ -114,15 +114,6 @@
     -webkit-tap-highlight-color: transparent;
     transition: color var(--motion-fast) var(--ease-standard);
   }
-  .availability-grid__arrow svg {
-    width: 20px;
-    height: 20px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
   .availability-grid__arrow:active {
     color: var(--color-text);
   }

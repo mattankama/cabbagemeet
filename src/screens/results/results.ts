@@ -2,6 +2,7 @@ import {
   type AvailabilityGrid,
   mountAvailabilityGrid,
 } from '../../availability-grid/availability-grid';
+import { element } from '../../dom/dom';
 import { clockTime, dateName, type EventValue, type SlotIndex } from '../../event/event';
 import { bestTimeRanges, type TimeRange } from '../../results/results';
 import { eventLinkField } from '../event-link-field';
@@ -9,14 +10,6 @@ import { heatmapSlots, isolate } from '../heatmap-slots';
 import type { Screen } from '../screen';
 import { timeZoneNote } from '../time-zone-note';
 import './results.css';
-
-/** One element, with its class and text. */
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = '') {
-  const node = document.createElement(tag);
-  node.className = className;
-  node.textContent = text;
-  return node;
-}
 
 /**
  * One time range in the ranked list: its date, its start and end, "N of M free", and who
@@ -30,7 +23,7 @@ function rangeButton(range: TimeRange): HTMLButtonElement {
   const count = `${range.free.length} of ${range.free.length + range.cant.length} free`;
   const cant = range.cant.length > 0 ? `can't: ${range.cant.map(isolate).join(', ')}` : '';
 
-  const button = element('button', 'results__range');
+  const button = element('button', { class: 'results__range' });
   button.type = 'button';
   button.setAttribute('aria-pressed', 'false');
   button.setAttribute(
@@ -38,11 +31,11 @@ function rangeButton(range: TimeRange): HTMLButtonElement {
     `${date}, ${start} to ${end}, ${count}${cant ? ` · ${cant}` : ''}`,
   );
   button.append(
-    element('span', 'results__date', date),
-    element('span', 'results__time', `${start} – ${end}`),
-    element('span', 'results__count', count),
+    element('span', { class: 'results__date' }, date),
+    element('span', { class: 'results__time' }, `${start} – ${end}`),
+    element('span', { class: 'results__count' }, count),
   );
-  if (cant) button.append(element('span', 'results__cant', cant));
+  if (cant) button.append(element('span', { class: 'results__cant' }, cant));
   return button;
 }
 
@@ -124,19 +117,21 @@ export function resultsScreen(event: EventValue, link: string): Screen {
 
   return {
     render(root) {
-      const title = element('h1', '', event.title);
+      const title = element('h1', {}, event.title);
       title.dir = 'auto';
 
-      const heading = element('h2', 'results__heading', 'Best times');
+      const heading = element('h2', { class: 'results__heading' }, 'Best times');
       heading.id = 'results-best-times';
       const ranges = bestTimeRanges(event);
       const buttons = ranges.map(rangeButton);
-      const ranking = element('section', 'results__ranking');
+      const ranking = element('section', { class: 'results__ranking' });
       ranking.append(heading);
       if (ranges.length === 0) {
-        ranking.append(element('p', 'results__none', 'Nobody is free at any of these times.'));
+        ranking.append(
+          element('p', { class: 'results__none' }, 'Nobody is free at any of these times.'),
+        );
       } else {
-        const list = element('ol', 'results__ranges');
+        const list = element('ol', { class: 'results__ranges' });
         list.setAttribute('aria-labelledby', heading.id);
         for (const button of buttons) {
           const item = element('li');
@@ -148,11 +143,11 @@ export function resultsScreen(event: EventValue, link: string): Screen {
       ranking.append(eventLinkField(link, { title: event.title }));
 
       // The event is complete, so the heatmap needs no caption.
-      const gridContainer = element('section', 'results__heatmap');
+      const gridContainer = element('section', { class: 'results__heatmap' });
 
-      const body = element('div', 'results__body');
+      const body = element('div', { class: 'results__body' });
       body.append(ranking, gridContainer);
-      main = element('main', 'page results');
+      main = element('main', { class: 'page results' });
       main.append(title, ...timeZoneNote(event), body);
       root.append(main);
 

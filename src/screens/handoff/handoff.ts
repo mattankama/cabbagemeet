@@ -1,15 +1,8 @@
+import { element } from '../../dom/dom';
 import { type EventValue, host, isComplete, pendingParticipants } from '../../event/event';
 import { eventLinkField } from '../event-link-field';
 import type { Screen } from '../screen';
 import './handoff.css';
-
-/** One element, with its class and text. */
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = '') {
-  const node = document.createElement(tag);
-  node.className = className;
-  node.textContent = text;
-  return node;
-}
 
 export interface HandoffOptions {
   /** Called when the participant asks for Results, once the event is complete. */
@@ -18,19 +11,19 @@ export interface HandoffOptions {
 
 /** While participants are pending: send the link on to one of them, by direct message. */
 function sendItOn(event: EventValue): HTMLElement[] {
-  const heading = element('h1', '', 'Send it to the next person');
+  const heading = element('h1', {}, 'Send it to the next person');
   const instruction = element(
     'p',
-    '',
+    {},
     'Send this link by direct message to one of these people, not to a group chat:',
   );
   instruction.id = 'handoff-instruction';
-  const names = element('ul', 'handoff__names');
+  const names = element('ul', { class: 'handoff__names' });
   names.setAttribute('aria-labelledby', instruction.id);
   for (const { name } of pendingParticipants(event)) {
     // Each name in its own direction, without turning the list around.
-    const item = element('li', 'handoff__name');
-    item.append(element('bdi', '', name));
+    const item = element('li', { class: 'handoff__name' });
+    item.append(element('bdi', {}, name));
     names.append(item);
   }
   return [heading, instruction, names];
@@ -38,15 +31,15 @@ function sendItOn(event: EventValue): HTMLElement[] {
 
 /** Once the event is complete: send the link back to the host, who chooses a time. */
 function sendItBack(event: EventValue): HTMLElement[] {
-  const heading = element('h1', '', 'Everyone has responded');
-  const instruction = element('p', '', 'Send this link back to ');
-  instruction.append(element('bdi', 'handoff__name', host(event).name), '.');
+  const heading = element('h1', {}, 'Everyone has responded');
+  const instruction = element('p', {}, 'Send this link back to ');
+  instruction.append(element('bdi', { class: 'handoff__name' }, host(event).name), '.');
   return [heading, instruction];
 }
 
 /** "See results", for whoever wants to see Results now. */
 function seeResults(onSeeResults: (() => void) | undefined): HTMLElement {
-  const button = element('button', 'handoff__see-results', 'See results');
+  const button = element('button', { class: 'handoff__see-results' }, 'See results');
   button.type = 'button';
   button.addEventListener('click', () => onSeeResults?.());
   return button;
@@ -67,7 +60,7 @@ export function handoffScreen(
 
   return {
     render(root) {
-      main = element('main', 'page handoff');
+      main = element('main', { class: 'page handoff' });
       // Both states share the link the same way.
       const linkField = eventLinkField(link, {
         title: event.title,

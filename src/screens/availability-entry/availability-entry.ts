@@ -2,19 +2,12 @@ import {
   type AvailabilityGrid,
   mountAvailabilityGrid,
 } from '../../availability-grid/availability-grid';
+import { element } from '../../dom/dom';
 import type { EventValue, Response, RosterIndex, SlotIndex } from '../../event/event';
 import { heatmapSlots } from '../heatmap-slots';
 import type { Screen } from '../screen';
 import { timeZoneNote } from '../time-zone-note';
 import './availability-entry.css';
-
-/** One element, with its class and text. */
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = '') {
-  const node = document.createElement(tag);
-  node.className = className;
-  node.textContent = text;
-  return node;
-}
 
 /** "2 of 3 others have responded", counting everyone on the roster but `rosterIndex`. */
 function othersCaption(event: EventValue, rosterIndex: RosterIndex): string {
@@ -23,13 +16,6 @@ function othersCaption(event: EventValue, rosterIndex: RosterIndex): string {
   return responded === 0
     ? 'No one else has responded yet.'
     : `${responded} of ${others.length} others have responded`;
-}
-
-/** A button with its class and label. */
-function button(className: string, label: string) {
-  const node = element('button', className, label);
-  node.type = 'button';
-  return node;
 }
 
 export interface AvailabilityEntryOptions {
@@ -61,20 +47,24 @@ export function availabilityEntryScreen(
 
   /** "Submit anyway?" A `<dialog>` that closes with the button's value as its return value. */
   const confirmEmpty = () => {
-    const dialog = element('dialog', 'availability-entry__confirm');
+    const dialog = element('dialog', { class: 'availability-entry__confirm' });
     const question = element(
       'p',
-      'availability-entry__question',
+      { class: 'availability-entry__question' },
       "You haven't marked any times. Submit anyway?",
     );
     question.id = 'availability-entry-question';
     dialog.setAttribute('aria-labelledby', question.id);
-    const actions = element('form', 'availability-entry__actions');
+    const actions = element('form', { class: 'availability-entry__actions' });
     actions.method = 'dialog';
-    const submitAnyway = element('button', 'availability-entry__secondary', 'Submit anyway');
+    const submitAnyway = element(
+      'button',
+      { class: 'availability-entry__secondary' },
+      'Submit anyway',
+    );
     submitAnyway.value = 'submit';
     // Keeping on is the safe choice, so it has focus when the dialog opens.
-    const keepEditing = element('button', 'availability-entry__primary', 'Keep editing');
+    const keepEditing = element('button', { class: 'availability-entry__primary' }, 'Keep editing');
     keepEditing.value = 'keep-editing';
     keepEditing.autofocus = true;
     actions.append(submitAnyway, keepEditing);
@@ -89,27 +79,31 @@ export function availabilityEntryScreen(
     render(root) {
       const name = event.participants[rosterIndex]?.name ?? '';
 
-      const title = element('h1', '', event.title);
+      const title = element('h1', {}, event.title);
       title.dir = 'auto';
 
-      const answeringAs = element('p', 'availability-entry__as', 'Answering as ');
-      const who = element('bdi', 'availability-entry__name', name);
+      const answeringAs = element('p', { class: 'availability-entry__as' }, 'Answering as ');
+      const who = element('bdi', { class: 'availability-entry__name' }, name);
       answeringAs.append(who);
 
       const caption = element(
         'p',
-        'availability-entry__caption',
+        { class: 'availability-entry__caption' },
         othersCaption(event, rosterIndex),
       );
-      const gridContainer = element('div', 'availability-entry__grid');
+      const gridContainer = element('div', { class: 'availability-entry__grid' });
 
       const note = element(
         'p',
-        'availability-entry__note',
+        { class: 'availability-entry__note' },
         "You can't change your response after you submit.",
       );
       note.id = 'availability-entry-note';
-      const submitButton = button('availability-entry__primary', 'Submit');
+      const submitButton = element(
+        'button',
+        { class: 'availability-entry__primary', type: 'button' },
+        'Submit',
+      );
       submitButton.setAttribute('aria-describedby', note.id);
       const dialog = confirmEmpty();
       submitButton.addEventListener('click', () => {
@@ -117,10 +111,10 @@ export function availabilityEntryScreen(
         dialog.returnValue = '';
         dialog.showModal();
       });
-      const submitting = element('div', 'availability-entry__submit');
+      const submitting = element('div', { class: 'availability-entry__submit' });
       submitting.append(submitButton, note, dialog);
 
-      main = element('main', 'page availability-entry');
+      main = element('main', { class: 'page availability-entry' });
       main.append(title, answeringAs, ...timeZoneNote(event), caption, gridContainer, submitting);
       root.append(main);
 
