@@ -1,0 +1,96 @@
+@layer screens {
+  .availability-entry {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .availability-entry__name {
+    font-weight: var(--weight-semibold);
+  }
+
+  .availability-entry__caption {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-variant-numeric: var(--numeric);
+  }
+
+  .availability-entry__grid {
+    margin-block-start: var(--space-2);
+  }
+
+  .availability-entry__submit {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+    margin-block-start: var(--space-5);
+  }
+
+  .availability-entry__note {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  /* Buttons: an accent-filled pill, and a quiet one whose edge is its only boundary. */
+  .availability-entry__primary,
+  .availability-entry__secondary {
+    min-height: 44px;
+    padding: var(--space-2) var(--space-6);
+    border-radius: var(--radius-full);
+    font-weight: var(--weight-semibold);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--motion-fast) var(--ease-standard);
+  }
+
+  .availability-entry__primary {
+    border: none;
+    background-color: var(--color-accent);
+    color: var(--color-accent-contrast);
+  }
+
+  .availability-entry__secondary {
+    border: var(--border-width-control) solid var(--color-border-control);
+    background-color: var(--color-surface-raised);
+  }
+
+  @media (hover: hover) {
+    .availability-entry__primary:hover {
+      background-color: var(--color-accent-hover);
+    }
+    .availability-entry__secondary:hover {
+      background-color: var(--color-hover);
+    }
+  }
+  .availability-entry__secondary:active {
+    background-color: var(--color-pressed);
+  }
+
+  /* The empty-response question: an alert dialog over a scrim. */
+  .availability-entry__confirm {
+    width: min(var(--sheet-max-width), calc(100% - 2 * var(--gutter-compact)));
+    padding: var(--space-6);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-xl);
+    background-color: var(--color-surface-raised);
+    color: var(--color-text);
+    box-shadow: var(--shadow-lg);
+  }
+  .availability-entry__confirm::backdrop {
+    background-color: var(--color-scrim);
+  }
+
+  .availability-entry__question {
+    font-size: var(--text-lg);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-snug);
+    letter-spacing: var(--tracking-title);
+  }
+
+  .availability-entry__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-block-start: var(--space-6);
+  }
+}
