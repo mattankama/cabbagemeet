@@ -9,13 +9,24 @@
 @import "./base.css" layer(base);
 @import "./layout.css" layer(layout);
 
-/* The one global reduced-motion rule (ADR-0006): every motion duration becomes 0. */
-@layer tokens {
-  @media (prefers-reduced-motion: reduce) {
+/*
+ * The one global reduced-motion rule (ADR-0006): every motion duration becomes 0, and a
+ * screen change's View Transition swaps the screens without animating at all.
+ */
+@media (prefers-reduced-motion: reduce) {
+  @layer tokens {
     :root {
       --motion-fast: 0ms;
       --motion-base: 0ms;
       --motion-slow: 0ms;
+    }
+  }
+
+  @layer base {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none;
     }
   }
 }
