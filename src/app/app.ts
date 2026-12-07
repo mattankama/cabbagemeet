@@ -2,7 +2,7 @@ import { type EventValue, isComplete, type Response, submitResponse } from '../e
 import { decode, encode } from '../event-link/event-link';
 import { availabilityEntryScreen } from '../screens/availability-entry/availability-entry';
 import { brokenLinkScreen } from '../screens/broken-link/broken-link';
-import { createEventScreen } from '../screens/create-event/create-event';
+import { type CreateEventForm, createEventScreen } from '../screens/create-event/create-event';
 import { eventPageScreen } from '../screens/event-page/event-page';
 import { handoffScreen } from '../screens/handoff/handoff';
 import { resultsScreen } from '../screens/results/results';
@@ -11,6 +11,9 @@ import { type ScreenState, screenStateOf } from './screen-state';
 
 /** Where the app is in the tab's history: the event link in the hash, and the screen state. */
 const here = () => `${location.hash}\n${JSON.stringify(history.state)}`;
+
+/** The host's place on the roster: first, the name the create-event form calls "Your name". */
+const HOST = 0;
 
 /** The whole event link for `payload`, at the address the app is served from. */
 const eventLink = (payload: string) => `${location.origin}${location.pathname}#${payload}`;
@@ -29,6 +32,11 @@ export function startApp(root: HTMLElement): () => void {
   let shownFor: string | undefined;
   /** Set while submitting: called on the `popstate` of going back one entry, which isn't shown. */
   let onBackUnshown: (() => void) | undefined;
+  /**
+   * The host's new event, and the create-event form as they left it, from "Next: your
+   * availability" until they submit. Kept in memory only (ADR-0001): a reload loses it.
+   */
+  let hostDraft: { readonly event: EventValue; readonly form: CreateEventForm } | undefined;
 
   /** Shows `view` at once, for where the tab's history is now, in place of any view on its way. */
   const showNow = (view: View) => {
@@ -46,10 +54,11 @@ export function startApp(root: HTMLElement): () => void {
 
   /**
    * Submits `response` for the participant at `participant` and hands off the new event
-   * link (ADR-0011). The app goes back one entry, to the event page, without showing it;
-   * replaces that entry with the event page of the new event link; and pushes the handoff
-   * screen, which drops the entry screen from the forward history. So Back from the handoff
-   * screen shows the new event link, and the old one is gone from the tab's history.
+   * link (ADR-0011). The app goes back one entry, to the event page or, for the host, the
+   * create-event form, without showing it; replaces that entry with the event page of the
+   * new event link; and pushes the handoff screen, which drops the entry screen from the
+   * forward history. So Back from the handoff screen shows the new event link, and neither
+   * the old one nor the create-event form is left in the tab's history.
    */
   const submit = async (event: EventValue, participant: number, response: Response) => {
     // Only from the entry screen it was given on, and only while the tab stays there.
@@ -65,6 +74,8 @@ export function startApp(root: HTMLElement): () => void {
     if (stopped) return;
     const link = eventLink(payload);
     history.replaceState(null, '', link);
+    // The host's event has its event link now, in place of the form's entry.
+    if (event === hostDraft?.event) hostDraft = undefined;
     const state: ScreenState = { screen: 'handoff' };
     history.pushState(state, '', link);
     showNow(handoffView(submitted.event, link));
@@ -100,14 +111,40 @@ export function startApp(root: HTMLElement): () => void {
   });
 
   /**
+   * The create-event form, as the host left it if they've been past it. "Next: your
+   * availability" pushes the entry screen for the host, with no event link yet.
+   */
+  const createView = (): View => ({
+    screen: createEventScreen({
+      form: hostDraft?.form,
+      onNext: (event, form) => {
+        hostDraft = { event, form };
+        // The form's own history entry names no screen.
+        if (screenStateOf(history.state) === undefined) return pushEntry(event, HOST);
+        // This one is the host's entry screen, which showed the form after a reload: it
+        // shows the entry screen again in place, so Back still goes to the form's own entry.
+        const state: ScreenState = { screen: 'entry', participant: HOST };
+        history.replaceState(state, '');
+        showNow(entryView(event, HOST));
+      },
+    }),
+  });
+
+  /**
    * What the event link in the hash calls for: an empty hash starts a new event, a link that
    * can't be read shows why, a complete event opens Results, and any other the event page.
    * A history entry that names a screen shows that screen for the link's event instead, if
-   * it still fits the event.
+   * it still fits the event. With no event link yet, the host's entry screen shows only while
+   * its event is in memory: after a reload, it's the create-event form again, empty.
    */
   const viewFor = async (hash: string, state: ScreenState | undefined): Promise<View> => {
     const payload = hash.replace(/^#/, '');
-    if (payload === '') return { screen: createEventScreen() };
+    if (payload === '') {
+      if (state?.screen === 'entry' && state.participant === HOST && hostDraft) {
+        return entryView(hostDraft.event, HOST);
+      }
+      return createView();
+    }
     const decoded = await decode(payload);
     if (!decoded.ok) return { screen: brokenLinkScreen(decoded.reason) };
     const { event } = decoded;
