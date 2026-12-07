@@ -3,6 +3,7 @@ import {
   clockTime,
   createEvent,
   DEFAULT_TIME_WINDOW,
+  type EventDraft,
   type EventProblem,
   type EventValue,
   HOST,
@@ -11,7 +12,6 @@ import {
   MAX_PARTICIPANTS,
   NAME_MAX_BYTES,
   TITLE_MAX_BYTES,
-  type TimeWindow,
 } from '../../event/event';
 import { mountMonthCalendar } from '../../month-calendar/month-calendar';
 import type { Screen } from '../screen';
@@ -19,17 +19,12 @@ import { byteLimitedInput } from './byte-limited-input';
 import './create-event.css';
 
 /**
- * The create-event form as the host left it, with every field as typed. The app keeps it
- * in memory and passes it back in, so Back from the host's entry screen shows the form again.
+ * The create-event form as the host left it, with every field as typed: an event draft
+ * without the time zone, which comes from the device. Its dates are in date order. The app
+ * keeps it in memory and passes it back in, so Back from the host's entry screen shows the
+ * form again.
  */
-export interface CreateEventForm {
-  readonly title: string;
-  /** In date order. */
-  readonly dates: readonly IsoDate[];
-  readonly timeWindow: TimeWindow;
-  /** As typed, with the host's name first. */
-  readonly names: readonly string[];
-}
+export type CreateEventForm = Omit<EventDraft, 'timeZone'>;
 
 export interface CreateEventOptions {
   /** The form to show. By default, an empty one. */
@@ -56,31 +51,6 @@ function localToday(): IsoDate {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-/** What the form says about a problem, next to its field. */
-function problemMessage(problem: EventProblem): string {
-  switch (problem.field) {
-    case 'title':
-      return problem.kind === 'blank' ? 'Add a title.' : 'Shorten the title.';
-    case 'dates':
-      // The calendar keeps to today onward and to the most dates, so only "none" is likely.
-      if (problem.kind === 'none') return 'Pick at least one date.';
-      if (problem.kind === 'too-many') return `Pick at most ${MAX_DATES} dates.`;
-      return 'Pick dates from today onward.';
-    case 'time-window':
-      // The selects offer whole hours within the day, so the end is all that can be wrong.
-      return 'End the time window after it starts.';
-    case 'name':
-      if (problem.kind === 'duplicate') return "Two people can't have the same name.";
-      if (problem.kind === 'too-long') return 'Shorten this name.';
-      // The host's own name can't be removed.
-      return problem.index === HOST ? 'Add your name.' : 'Add a name or remove this field.';
-    case 'roster':
-      return problem.kind === 'too-few'
-        ? 'Add at least one other person.'
-        : `Remove people until there are ${MAX_PARTICIPANTS}.`;
-  }
-}
-
 /** A labelled section of the form, with its heading. */
 function section(name: string, heading: Node | string, ...children: Node[]) {
   const headingId = `create-event-${name}-heading`;
@@ -104,17 +74,20 @@ function hourSelect(id: string, from: number, to: number, selected: number) {
   return select;
 }
 
-/** Where a problem shows: a message under a control, and the control's description. */
-interface ProblemSlot {
+/**
+ * A control's problem message: the message element under the control, which is also the
+ * first part of the control's description, and a way to show or clear its text.
+ */
+interface ProblemMessage {
   readonly message: HTMLElement;
   show(text: string | undefined): void;
 }
 
 /**
- * A message for `control`, empty until a problem shows. It comes first in the control's
- * description, before anything already there, such as a counter.
+ * A problem message for `control`, empty until a problem shows. It comes first in the
+ * control's description, before anything already there, such as a counter.
  */
-function problemSlot(control: HTMLElement): ProblemSlot {
+function problemMessage(control: HTMLElement): ProblemMessage {
   const message = element('p', { id: `${control.id}-problem`, class: 'create-event__problem' });
   message.hidden = true;
   const describedBy = [message.id, control.getAttribute('aria-describedby')];
@@ -135,7 +108,7 @@ function problemSlot(control: HTMLElement): ProblemSlot {
 /** A name field on the roster: its input and where its problems show. */
 interface NameField {
   readonly input: HTMLInputElement;
-  readonly problem: ProblemSlot;
+  readonly problem: ProblemMessage;
 }
 
 /**
@@ -157,11 +130,11 @@ export function createEventScreen(options: CreateEventOptions = {}): Screen {
 
       /** A text field, with its problem and counter under it. A change clears its problem. */
       const textField = (id: string, value: string, maxBytes: number) => {
-        let problem: ProblemSlot | undefined;
+        let problem: ProblemMessage | undefined;
         const clear = () => problem?.show(undefined);
         const { input, counter } = byteLimitedInput(id, value, maxBytes, clear, signal);
         input.setAttribute('aria-describedby', counter.id);
-        problem = problemSlot(input);
+        problem = problemMessage(input);
         const below = element('div', { class: 'create-event__below' }, problem.message, counter);
         return { input, problem, below };
       };
@@ -174,7 +147,7 @@ export function createEventScreen(options: CreateEventOptions = {}): Screen {
 
       const start = hourSelect('create-event-start', 0, 23, form.timeWindow.start);
       const end = hourSelect('create-event-end', 1, 24, form.timeWindow.end);
-      const timeProblem = problemSlot(end);
+      const timeProblem = problemMessage(end);
       for (const select of [start, end]) {
         select.addEventListener('change', () => timeProblem.show(undefined), { signal });
       }
@@ -189,7 +162,7 @@ export function createEventScreen(options: CreateEventOptions = {}): Screen {
         icon('M12 5v14M5 12h14'),
         'Add a person',
       );
-      const rosterProblem = problemSlot(addPerson);
+      const rosterProblem = problemMessage(addPerson);
       const otherFields: (NameField & { readonly remove: HTMLElement })[] = [];
       let nameIds = 0;
       /** Labels the fields by their place on the roster, where the host is person 1. */
@@ -323,28 +296,52 @@ export function createEventScreen(options: CreateEventOptions = {}): Screen {
         names: [hostName, ...otherFields].map(({ input }) => input.value),
       });
 
-      /** Shows a problem next to its field, and returns the control to fix it with. */
+      /**
+       * Shows what the form says about a problem next to its field, and returns the control
+       * to fix it with.
+       */
       const showProblem = (problem: EventProblem): HTMLElement | undefined => {
-        const message = problemMessage(problem);
         switch (problem.field) {
           case 'title':
-            title.problem.show(message);
+            title.problem.show(problem.kind === 'blank' ? 'Add a title.' : 'Shorten the title.');
             return title.input;
           case 'dates':
-            monthCalendar.showProblem(message);
+            // The calendar keeps to today onward and to the most dates, so only "none" is
+            // likely.
+            monthCalendar.showProblem(
+              problem.kind === 'none'
+                ? 'Pick at least one date.'
+                : problem.kind === 'too-many'
+                  ? `Pick at most ${MAX_DATES} dates.`
+                  : 'Pick dates from today onward.',
+            );
             // The calendar's one tab stop (APG roving tabindex).
             return calendar.querySelector<HTMLElement>('[role="grid"] [tabindex="0"]') ?? undefined;
           case 'time-window':
-            timeProblem.show(message);
+            // The selects offer whole hours within the day, so the end is all that can be wrong.
+            timeProblem.show('End the time window after it starts.');
             return end;
           case 'name': {
             // The name fields are in roster order, the host's first.
             const field = [hostName, ...otherFields][problem.index];
-            field?.problem.show(message);
+            // The host's own name can't be removed.
+            const blank =
+              problem.index === HOST ? 'Add your name.' : 'Add a name or remove this field.';
+            field?.problem.show(
+              problem.kind === 'duplicate'
+                ? "Two people can't have the same name."
+                : problem.kind === 'too-long'
+                  ? 'Shorten this name.'
+                  : blank,
+            );
             return field?.input;
           }
           case 'roster':
-            rosterProblem.show(message);
+            rosterProblem.show(
+              problem.kind === 'too-few'
+                ? 'Add at least one other person.'
+                : `Remove people until there are ${MAX_PARTICIPANTS}.`,
+            );
             return addPerson;
         }
       };
