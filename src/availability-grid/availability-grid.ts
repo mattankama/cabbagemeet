@@ -1,8 +1,9 @@
 /**
  * The availability grid (ADR-0009, ADR-0010): the event's slots as one grid, a column
  * per date and a row per time, each slot filled with its heat level. In entry mode you
- * paint your selection on it, shown as a ring over the heat. Framework-free (ADR-0003):
- * it imports nothing from `screens/` or `app/`.
+ * paint your selection on it, shown as a ring over the heat. When the dates don't fit,
+ * they page five at a time (see `paging.ts`). Framework-free (ADR-0003): it imports
+ * nothing from `screens/` or `app/`.
  */
 import {
   type HeatLevel,
@@ -13,6 +14,7 @@ import {
 } from '../event/event';
 import { buildGridDom, showSlot } from './grid-dom';
 import { gridKeyTarget, placeOf, slotIndexAt } from './grid-keys';
+import { attachPaging, TAP_SLOP } from './paging';
 import { attachPainting } from './painting';
 import { createRovingFocus } from './roving-focus';
 import { createTooltip } from './tooltip';
@@ -69,14 +71,18 @@ export type AvailabilityGridUpdate = Partial<Pick<GridInputBase, 'label' | 'slot
 export interface AvailabilityGrid {
   /** Shows new input in place: the slots keep their elements, and focus stays put. */
   update(changes: AvailabilityGridUpdate): void;
+  /**
+   * Brings a date's page into view when the dates page, with the same slide as the
+   * arrows (instant under reduced motion). Does nothing for a date already on screen,
+   * or one the event doesn't have.
+   */
+  showDate(date: IsoDate): void;
   /** Removes the grid's DOM and listeners. */
   dispose(): void;
 }
 
 /** How far the keyboard focus ring (--shadow-focus-slot) reaches outside a slot, in px. */
 const FOCUS_RING = 4;
-/** How far a press may move, in px, and still be a tap rather than a scroll or a swipe. */
-const TAP_SLOP = 8;
 
 /** Mounts a grid into `container`. */
 export function mountAvailabilityGrid(
@@ -90,13 +96,9 @@ export function mountAvailabilityGrid(
   const slotIndex = new Map<EventTarget, number>(dom.slots.map((cell, index) => [cell, index]));
   /** The index of the slot an event happened on, if any. */
   const slotOf = (target: EventTarget | null) => (target ? slotIndex.get(target) : undefined);
+  /** The index of a slot's date. */
+  const dateOf = (index: SlotIndex) => placeOf(index, perDate).date;
   container.append(dom.root);
-
-  /**
-   * The dates on screen. A drag stays on them, and so does a keyboard rectangle. Every
-   * date shows for now; paging (#13) narrows this to the page.
-   */
-  const shownDates = () => ({ first: 0, count: input.dates.length });
 
   const listening = new AbortController();
   const on = <K extends keyof HTMLElementEventMap>(
@@ -121,9 +123,39 @@ export function mountAvailabilityGrid(
       const target = gridKeyTarget(placeOf(from, perDate), event, input.dates.length, perDate);
       return target && slotIndexAt(target, perDate);
     },
-    // Not the browser's scroll, which would leave the slot under the sticky header.
-    focus: (cell) => cell.focus({ preventScroll: true }),
+    focus: (cell, index) => {
+      // Focus pages with it: past a page's last date, the next page slides in as focus
+      // lands on its first date.
+      paging.showDate(dateOf(index));
+      // Not the browser's scroll, which would leave the slot under the sticky header.
+      cell.focus({ preventScroll: true });
+    },
   });
+
+  // --- Paging: every date, or five at a time ----------------------------------------
+
+  const paging = attachPaging({
+    dom,
+    dates: input.dates,
+    swipeOnSlots: input.mode === 'read-only',
+    keepInView: () => dateOf(focus.position),
+    onPageChange: () => {
+      // The slots shown before have slid away, and their tooltips with them.
+      hovered = tapped = undefined;
+      // The tab stop stays on the dates on screen: on the new page's first date going
+      // forwards, its last going back. Focus moves with it if it was on a slot.
+      const { first, count } = paging.shownDates();
+      const { date, slot } = placeOf(focus.position, perDate);
+      if (date >= first && date < first + count) return;
+      const to = date < first ? first : first + count - 1;
+      const focused = dom.body.contains(document.activeElement);
+      focus.moveTo(slotIndexAt({ date: to, slot }, perDate), { focus: focused });
+    },
+    onMove: () => showTooltip(),
+    onSettle: () => showTooltip(),
+  });
+  /** The dates on screen: a drag stays on them, and so does a keyboard rectangle. */
+  const { shownDates } = paging;
 
   // --- Painting your selection (entry grid) ------------------------------------------
 
@@ -157,11 +189,12 @@ export function mountAvailabilityGrid(
   let hovered: number | undefined;
   let tapped: number | undefined;
   let keyboardFocused: number | undefined;
+  /** Shows the tooltip of the slot it's for, once the dates are at rest. */
   const showTooltip = () => {
     const index = hovered ?? tapped ?? keyboardFocused;
     const cell = index === undefined ? undefined : dom.slots[index];
     const slot = index === undefined ? undefined : input.slots[index];
-    if (cell && slot) tooltip.show(cell, slot.tooltip);
+    if (cell && slot && !paging.moving) tooltip.show(cell, slot.tooltip);
     else tooltip.hide();
   };
 
@@ -251,9 +284,14 @@ export function mountAvailabilityGrid(
         showTooltip();
       }
     },
+    showDate(date) {
+      const index = input.dates.indexOf(date);
+      if (index !== -1) paging.showDate(index);
+    },
     dispose() {
       listening.abort();
       painting?.dispose();
+      paging.dispose();
       focus.dispose();
       dom.root.remove();
     },
