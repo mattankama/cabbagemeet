@@ -1,46 +1,150 @@
-import { isComplete } from '../event/event';
-import { decode } from '../event-link/event-link';
+import { type EventValue, isComplete, type Response, submitResponse } from '../event/event';
+import { decode, encode } from '../event-link/event-link';
+import { availabilityEntryScreen } from '../screens/availability-entry/availability-entry';
 import { brokenLinkScreen } from '../screens/broken-link/broken-link';
 import { createEventScreen } from '../screens/create-event/create-event';
 import { eventPageScreen } from '../screens/event-page/event-page';
+import { handoffScreen } from '../screens/handoff/handoff';
 import { resultsScreen } from '../screens/results/results';
 import { createScreenChanges, type View } from './screen-changes';
+import { type ScreenState, screenStateOf } from './screen-state';
+
+/** Where the app is in the tab's history: the event link in the hash, and the screen state. */
+const here = () => `${location.hash}\n${JSON.stringify(history.state)}`;
+
+/** The whole event link for `payload`, at the address the app is served from. */
+const eventLink = (payload: string) => `${location.origin}${location.pathname}#${payload}`;
 
 /**
- * What the event link in the hash calls for: an empty hash starts a new event, a link that
- * can't be read shows why, a complete event opens Results, and any other the event page.
- */
-async function viewFor(hash: string): Promise<View> {
-  const payload = hash.replace(/^#/, '');
-  if (payload === '') return { screen: createEventScreen() };
-  const decoded = await decode(payload);
-  if (!decoded.ok) return { screen: brokenLinkScreen(decoded.reason) };
-  const { event } = decoded;
-  const screen = isComplete(event) ? resultsScreen(event) : eventPageScreen(event);
-  return { screen, eventTitle: event.title };
-}
-
-/**
- * Mounts CabbageMeet into `root`: shows the screen for the event link in the hash, and
- * changes it whenever the hash changes. Returns a function that stops the app.
+ * Mounts CabbageMeet into `root`: shows the screen for the event link in the hash and the
+ * screen named in `history.state` (ADR-0011), and changes it whenever either changes.
+ * Returns a function that stops the app.
  */
 export function startApp(root: HTMLElement): () => void {
   const screens = createScreenChanges(root);
   let stopped = false;
   /** Counts the times the app has gone to show a view, so only the latest one shows. */
   let requests = 0;
+  /** Where in the tab's history the latest view is for. */
+  let shownFor: string | undefined;
+  /** Set while submitting: called on the `popstate` of going back one entry, which isn't shown. */
+  let onBackUnshown: (() => void) | undefined;
 
-  const showViewForHash = async () => {
+  /** Shows `view` at once, for where the tab's history is now, in place of any view on its way. */
+  const showNow = (view: View) => {
+    requests++;
+    shownFor = here();
+    screens.show(view);
+  };
+
+  /** Goes back one entry in the tab's history without showing its screen. */
+  const goBackUnshown = () =>
+    new Promise<void>((resolve) => {
+      onBackUnshown = resolve;
+      history.back();
+    });
+
+  /**
+   * Submits `response` for the participant at `participant` and hands off the new event
+   * link (ADR-0011). The app goes back one entry, to the event page, without showing it;
+   * replaces that entry with the event page of the new event link; and pushes the handoff
+   * screen, which drops the entry screen from the forward history. So Back from the handoff
+   * screen shows the new event link, and the old one is gone from the tab's history.
+   */
+  const submit = async (event: EventValue, participant: number, response: Response) => {
+    // Only from the entry screen it was given on, and only while the tab stays there.
+    const entry = screenStateOf(history.state);
+    if (entry?.screen !== 'entry' || entry.participant !== participant) return;
+    const submitted = submitResponse(event, participant, response);
+    if (!submitted.ok) return;
+    const at = here();
+    const payload = await encode(submitted.event);
+    if (stopped || here() !== at) return;
+
+    await goBackUnshown();
+    if (stopped) return;
+    const link = eventLink(payload);
+    history.replaceState(null, '', link);
+    const state: ScreenState = { screen: 'handoff' };
+    history.pushState(state, '', link);
+    showNow(handoffView(submitted.event, link));
+  };
+
+  /** Pushes the entry screen for the pending participant at `participant`. The URL stays as it is. */
+  const pushEntry = (event: EventValue, participant: number) => {
+    const state: ScreenState = { screen: 'entry', participant };
+    history.pushState(state, '');
+    showNow(entryView(event, participant));
+  };
+
+  /** The entry screen, for the pending participant at `participant` on the roster. */
+  const entryView = (event: EventValue, participant: number): View => ({
+    screen: availabilityEntryScreen(event, participant, {
+      onSubmit: (response) => void submit(event, participant, response),
+    }),
+    eventTitle: event.title,
+  });
+
+  /** The handoff screen, for the event that `link` holds. */
+  const handoffView = (event: EventValue, link: string): View => ({
+    screen: handoffScreen(event, link),
+    eventTitle: event.title,
+  });
+
+  /** What an event link calls for: Results once the event is complete, else the event page. */
+  const linkView = (event: EventValue): View => ({
+    screen: isComplete(event)
+      ? resultsScreen(event)
+      : eventPageScreen(event, { onPick: ({ index }) => pushEntry(event, index) }),
+    eventTitle: event.title,
+  });
+
+  /**
+   * What the event link in the hash calls for: an empty hash starts a new event, a link that
+   * can't be read shows why, a complete event opens Results, and any other the event page.
+   * A history entry that names a screen shows that screen for the link's event instead, if
+   * it still fits the event.
+   */
+  const viewFor = async (hash: string, state: ScreenState | undefined): Promise<View> => {
+    const payload = hash.replace(/^#/, '');
+    if (payload === '') return { screen: createEventScreen() };
+    const decoded = await decode(payload);
+    if (!decoded.ok) return { screen: brokenLinkScreen(decoded.reason) };
+    const { event } = decoded;
+    if (state?.screen === 'entry' && event.participants[state.participant]?.response === null) {
+      return entryView(event, state.participant);
+    }
+    if (state?.screen === 'handoff') return handoffView(event, eventLink(payload));
+    return linkView(event);
+  };
+
+  /**
+   * Shows the view for where the tab's history is now. A new hash fires both `popstate` and
+   * `hashchange`, so the second finds the view already on its way and does nothing.
+   */
+  const showViewForHere = async () => {
+    if (here() === shownFor) return;
+    shownFor = here();
     const request = ++requests;
-    const view = await viewFor(location.hash);
+    const view = await viewFor(location.hash, screenStateOf(history.state));
     if (!stopped && request === requests) screens.show(view);
   };
-  void showViewForHash();
-  window.addEventListener('hashchange', showViewForHash);
+
+  const onPopState = () => {
+    const backUnshown = onBackUnshown;
+    onBackUnshown = undefined;
+    if (backUnshown) backUnshown();
+    else void showViewForHere();
+  };
+
+  void showViewForHere();
+  window.addEventListener('popstate', onPopState);
+  window.addEventListener('hashchange', showViewForHere);
 
   return () => {
     stopped = true;
-    window.removeEventListener('hashchange', showViewForHash);
+    window.removeEventListener('popstate', onPopState);
+    window.removeEventListener('hashchange', showViewForHere);
     screens.stop();
   };
 }
