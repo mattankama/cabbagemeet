@@ -1,10 +1,10 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { v1Fixtures } from '../../src/event-link/fixtures-v1';
 
 // Dates and times follow the device locale, so the tests fix it.
 test.use({ locale: 'en-US' });
 
-const { someResponses, noResponsesYet } = v1Fixtures;
+const { someResponses, noResponsesYet, emptyResponse } = v1Fixtures;
 
 /** Picks a pending participant's name on the event page. */
 async function pickName(page: Page, name: string) {
@@ -149,4 +149,58 @@ test('submitting with no slots marked asks first, and "Keep editing" returns to 
   await firstSlot.tap();
   await expect(firstSlot).toHaveAttribute('aria-selected', 'true');
   expect(page.url()).toBe(link);
+});
+
+/**
+ * Presses the mouse at the start of `from`'s text, drags to the end of `to`'s and lets go,
+ * the way a user selects text with a mouse; returns the text it selected.
+ */
+async function dragToSelect(page: Page, from: Locator, to: Locator) {
+  await expect(from).toBeVisible();
+  await expect(to).toBeVisible();
+  const start = await from.boundingBox();
+  const end = await to.boundingBox();
+  if (!start || !end) throw new Error('The text to select is not on screen.');
+  await page.mouse.move(start.x + 1, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(end.x + end.width - 1, end.y + end.height / 2, { steps: 10 });
+  await page.mouse.up();
+  return page.evaluate(() => getSelection()?.toString() ?? '');
+}
+
+// iOS's tap-then-drag gesture selects the text nearest the finger when the slots under it
+// can't be selected, so no text on the entry screen can be (issue #28).
+test('no text on the entry screen can be selected, nor in its empty-response dialog', async ({
+  page,
+}) => {
+  await page.goto(`./#${emptyResponse.payload}`);
+  await pickName(page, 'Chloé');
+
+  // From the title, across the grid, down past the Submit button's label to the note.
+  const title = page.getByRole('heading', { level: 1, name: 'Coffee' });
+  const note = page.getByText("You can't change your response after you submit.", {
+    exact: true,
+  });
+  expect(await dragToSelect(page, title, note)).toBe('');
+
+  await page.getByRole('button', { name: 'Submit' }).click();
+  const question = page.getByText("You haven't marked any times. Submit anyway?", {
+    exact: true,
+  });
+  expect(await dragToSelect(page, question, question)).toBe('');
+});
+
+test('text on the event page can still be selected, also after Back from the entry screen', async ({
+  page,
+}) => {
+  await page.goto(`./#${emptyResponse.payload}`);
+  const title = page.getByRole('heading', { level: 1, name: 'Coffee' });
+  expect(await dragToSelect(page, title, title)).toBe('Coffee');
+
+  await pickName(page, 'Chloé');
+  await expect(page.getByText('Answering as Chloé', { exact: true })).toBeVisible();
+  await page.goBack();
+
+  await expect(page.getByRole('list', { name: 'Pick your name' })).toBeVisible();
+  expect(await dragToSelect(page, title, title)).toBe('Coffee');
 });
