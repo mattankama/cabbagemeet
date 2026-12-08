@@ -18,6 +18,10 @@
 // fading from black to white: 146, 180, 203 … 253 over 128 ms, against 0 to 253 in one
 // frame for a box shown at once.
 //
+// Movement reads as a ramp too: when the keyboard opens, iOS may scroll the field into
+// view, sliding other pixels through a fixed region. Take the region from a frame after
+// any scroll, and check in a screenshot that the field didn't move.
+//
 // It needs only Xcode's Swift and macOS's AVFoundation.
 
 import AVFoundation
@@ -29,11 +33,15 @@ guard arguments.count == 1 || arguments.count == 5 else {
     Data("Usage: swift dev/fade-frames.swift <recording> [<x> <y> <width> <height>]\n".utf8))
   exit(2)
 }
-let region = arguments.dropFirst().compactMap { Int($0) }
-guard region.count == arguments.count - 1 else {
+let numbers = arguments.dropFirst().compactMap { Int($0) }
+guard numbers.count == arguments.count - 1 else {
   FileHandle.standardError.write(Data("The region must be four whole numbers of pixels.\n".utf8))
   exit(2)
 }
+/** The region to measure, in the recording's pixels; nil for the whole frame. */
+let region =
+  numbers.isEmpty
+  ? nil : CGRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3])
 
 let asset = AVURLAsset(url: URL(fileURLWithPath: arguments[0]))
 guard let track = try await asset.loadTracks(withMediaType: .video).first else {
@@ -58,15 +66,14 @@ func brightness(of frame: CVPixelBuffer) -> Double? {
   else { return nil }
 
   // The region, kept inside the frame. Every other pixel each way is enough for a mean.
-  let left = region.isEmpty ? 0 : max(0, min(region[0], width))
-  let top = region.isEmpty ? 0 : max(0, min(region[1], height))
-  let right = region.isEmpty ? width : max(left, min(region[0] + region[2], width))
-  let bottom = region.isEmpty ? height : max(top, min(region[1] + region[3], height))
+  let whole = CGRect(x: 0, y: 0, width: width, height: height)
+  let measured = (region ?? whole).intersection(whole)
+  guard !measured.isNull else { return nil }
   var sum = 0.0
   var count = 0
-  for y in stride(from: top, to: bottom, by: 2) {
+  for y in stride(from: Int(measured.minY), to: Int(measured.maxY), by: 2) {
     let row = base + y * bytesPerRow
-    for x in stride(from: left, to: right, by: 2) {
+    for x in stride(from: Int(measured.minX), to: Int(measured.maxX), by: 2) {
       let pixel = row + x * 4  // BGRA
       sum += 0.0722 * Double(pixel[0]) + 0.7152 * Double(pixel[1]) + 0.2126 * Double(pixel[2])
       count += 1
