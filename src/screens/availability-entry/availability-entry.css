@@ -1,7 +1,15 @@
 @layer screens {
+  /*
+   * No text on the screen can be selected, its empty-response dialog included: on iOS
+   * Safari, a tap on a slot and then a drag selected the nearest text that could be, the
+   * Submit label, and opened the edit menu. The screen has no text fields. iOS Safari
+   * needs the prefix.
+   */
   .availability-entry {
     display: grid;
     gap: var(--space-3);
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   .availability-entry__name {
@@ -65,7 +73,11 @@
     background-color: var(--color-pressed);
   }
 
-  /* The empty-response question: an alert dialog over a scrim. */
+  /*
+   * The empty-response question: an alert dialog over a scrim. Chromium's default style
+   * makes a modal dialog's text selectable whatever the page around it says, so the
+   * dialog turns selection off again.
+   */
   .availability-entry__confirm {
     width: min(var(--sheet-max-width), calc(100% - 2 * var(--gutter-compact)));
     padding: var(--space-6);
@@ -74,6 +86,8 @@
     background-color: var(--color-surface-raised);
     color: var(--color-text);
     box-shadow: var(--shadow-lg);
+    -webkit-user-select: none;
+    user-select: none;
   }
   .availability-entry__confirm::backdrop {
     background-color: var(--color-scrim);

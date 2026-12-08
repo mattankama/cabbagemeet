@@ -162,8 +162,9 @@ export function attachPainting(options: PaintingOptions): Painting {
     if (!step({ type: 'down', pointerId, isPrimary, place })) return;
     // The default isn't prevented: a mouse press, or a tap, focuses the slot the way the
     // browser does, without the focus ring, and the keys carry on from there. (Focus
-    // moved by script would keep the ring after keyboard use.) The grid can't be
-    // text-selected, so nothing else happens.
+    // moved by script would keep the ring after keyboard use.) Nothing else happens as
+    // long as the page around the grid has no selectable text either (see
+    // `EntryGridInput`).
     try {
       // Touch already has implicit capture on the slot pressed. Capturing on the slots'
       // row group keeps a mouse drag reporting outside the grid too.
