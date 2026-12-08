@@ -158,18 +158,18 @@ test('submitting with no slots marked asks first, and "Keep editing" returns to 
 async function dragToSelect(page: Page, from: Locator, to: Locator) {
   await expect(from).toBeVisible();
   await expect(to).toBeVisible();
-  const start = await from.boundingBox();
-  const end = await to.boundingBox();
-  if (!start || !end) throw new Error('The text to select is not on screen.');
-  await page.mouse.move(start.x + 1, start.y + start.height / 2);
+  const fromBox = await from.boundingBox();
+  const toBox = await to.boundingBox();
+  if (!fromBox || !toBox) throw new Error('Not on screen');
+  await page.mouse.move(fromBox.x + 1, fromBox.y + fromBox.height / 2);
   await page.mouse.down();
-  await page.mouse.move(end.x + end.width - 1, end.y + end.height / 2, { steps: 10 });
+  await page.mouse.move(toBox.x + toBox.width - 1, toBox.y + toBox.height / 2, { steps: 10 });
   await page.mouse.up();
   return page.evaluate(() => getSelection()?.toString() ?? '');
 }
 
-// iOS's tap-then-drag gesture selects the text nearest the finger when the slots under it
-// can't be selected, so no text on the entry screen can be (issue #28).
+// On iOS, a tap on a slot and then a drag selected the nearest selectable text, so no
+// text on the entry screen can be (issue #28).
 test('no text on the entry screen can be selected, nor in its empty-response dialog', async ({
   page,
 }) => {
@@ -190,6 +190,8 @@ test('no text on the entry screen can be selected, nor in its empty-response dia
   expect(await dragToSelect(page, question, question)).toBe('');
 });
 
+// Only the entry screen turns selection off: it doesn't leak to the other screens, nor
+// stay behind once the entry screen is gone.
 test('text on the event page can still be selected, also after Back from the entry screen', async ({
   page,
 }) => {

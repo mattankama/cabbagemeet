@@ -52,8 +52,9 @@ export interface ReadOnlyGridInput extends GridInputBase {
 
 /**
  * The entry grid: you paint the slots when you're free over the others' heatmap. The page
- * around it must have no text that can be selected: on iOS, a tap and then a drag on the
- * slots selects the nearest text that can be, and opens the edit menu.
+ * around it must have no text that can be selected: on iOS Safari, a tap on a slot and
+ * then a drag selects the nearest text that can be, despite the slots' touch-action, and
+ * opens the edit menu.
  */
 export interface EntryGridInput extends GridInputBase {
   mode: 'entry';

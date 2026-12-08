@@ -163,9 +163,8 @@ export function attachPainting(options: PaintingOptions): Painting {
     // The default isn't prevented: a mouse press, or a tap, focuses the slot the way the
     // browser does, without the focus ring, and the keys carry on from there. (Focus
     // moved by script would keep the ring after keyboard use.) Nothing else happens as
-    // long as no text around the grid can be selected either: on iOS, a tap and then a
-    // drag on the slots is the text-selection gesture, and it selects the nearest text
-    // that can be. So the page hosting an entry grid keeps its own text unselectable.
+    // long as the page around the grid has no selectable text either (see
+    // `EntryGridInput`).
     try {
       // Touch already has implicit capture on the slot pressed. Capturing on the slots'
       // row group keeps a mouse drag reporting outside the grid too.
