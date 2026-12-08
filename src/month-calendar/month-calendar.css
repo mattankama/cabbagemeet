@@ -4,7 +4,7 @@
  */
 @layer components {
   .month-calendar {
-    --mc-target: 44px; /* the smallest touch target: every date and both month buttons */
+    --mc-target: 44px; /* the touch target: every date's height, both month buttons' size */
     --mc-gap: var(--space-0-5); /* room for a focused date's ring between its neighbours */
 
     display: grid;
@@ -63,6 +63,10 @@
     user-select: none;
   }
 
+  /*
+   * A date is a seventh of the row wide: 44px or more on screens 360px and wider, at least
+   * 38px down to 320px (docs/design-system/README.md, Calendar dates).
+   */
   .month-calendar__row {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
