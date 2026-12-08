@@ -5,14 +5,8 @@ import type { Screen } from '../screen';
 import { type CreateEventOptions, createEventScreen } from './create-event';
 
 // The roster's fade (ADR-0006): a name field the host adds fades in over --motion-base,
-// in Chromium, Firefox and WebKit. iOS Safari is checked in the Simulator (#27).
-
-declare module 'vitest/browser' {
-  interface BrowserCommands {
-    /** Turns the page's reduced-motion preference on or off (vite.config.ts). */
-    emulateReducedMotion: (reduce: boolean) => Promise<void>;
-  }
-}
+// in Chromium, Firefox and WebKit. iOS Safari shows the field's first frames after the tap
+// late, so there the fade is mostly over before it shows: the accepted fallback (#27).
 
 let container: HTMLElement | undefined;
 let screen: Screen | undefined;

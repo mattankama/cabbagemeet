@@ -13,13 +13,6 @@ import {
 // five at a time, paged by the arrows, a swipe or the keyboard. The device locale is
 // en-US in this project (vite.config.ts).
 
-declare module 'vitest/browser' {
-  interface BrowserCommands {
-    /** Turns the page's reduced-motion preference on or off (vite.config.ts). */
-    emulateReducedMotion: (reduce: boolean) => Promise<void>;
-  }
-}
-
 /** Every day from Tuesday 1 December 2026. */
 const days = (count: number) =>
   Array.from({ length: count }, (_, day) => `2026-12-${String(day + 1).padStart(2, '0')}`);
