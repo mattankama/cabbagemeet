@@ -173,9 +173,8 @@ test('disabled dates are drawn at the disabled opacity', () => {
   expect(opacity('Saturday, December 19, 2026')).toBe('1');
 });
 
-test('a picked date is filled with the selected colour, and every date is a touch target at least 44 px tall', () => {
-  const box = mount({ selected: ['2026-12-08'] });
-  box.style.width = '320px';
+test('a picked date is filled with the selected colour', () => {
+  mount({ selected: ['2026-12-08'] });
 
   const picked = getComputedStyle(day('Tuesday, December 8, 2026').element());
   // --color-selected and --color-text-inverse, from docs/design-system/README.md.
@@ -183,14 +182,27 @@ test('a picked date is filled with the selected colour, and every date is a touc
   expect(picked.color).toBe('rgb(22, 22, 24)');
   const unpicked = getComputedStyle(day('Wednesday, December 9, 2026').element());
   expect(unpicked.backgroundColor).not.toBe('rgb(245, 245, 247)');
+});
 
-  for (const cell of page.getByRole('gridcell').elements()) {
-    expect(cell.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-  }
-  for (const button of [previousMonth(), nextMonth()]) {
-    const rect = button.element().getBoundingClientRect();
-    expect(rect.height).toBeGreaterThanOrEqual(44);
-    expect(rect.width).toBeGreaterThanOrEqual(44);
+test('every date is 44 px tall and a seventh of the row wide, so 44 px wide only from a 360 px screen up; the month buttons are 44 × 44 px', () => {
+  const box = mount();
+  for (const [screenWidth, dateWidth] of [
+    [320, 38.3],
+    [360, 44],
+    [375, 46.1],
+  ] as const) {
+    // The page column is the screen less 20 px of side padding (--gutter-compact) on each side.
+    box.style.width = `${screenWidth - 2 * 20}px`;
+
+    for (const cell of page.getByRole('gridcell').elements()) {
+      const rect = cell.getBoundingClientRect();
+      expect(rect.height).toBe(44);
+      expect(rect.width).toBeCloseTo(dateWidth, 0);
+    }
+    for (const button of [previousMonth(), nextMonth()]) {
+      const rect = button.element().getBoundingClientRect();
+      expect([rect.width, rect.height]).toEqual([44, 44]);
+    }
   }
 });
 

@@ -4,7 +4,7 @@ Captured 2026-12-05. The tokens live in [`src/styles/tokens.css`](../../src/styl
 
 Only style values were captured: no page content, logos, icons, images, behaviour or motion.
 
-On top of the captured values, a few were **decided for CabbageMeet** in the architecture interview on 2026-12-05: contrast fixes, the heatmap ramp, slot states, motion and a few small gaps. The grid's maximum column width followed on 2026-12-06. They're marked `[CM]` in `tokens.css` and listed in [CabbageMeet additions](#cabbagemeet-additions). Everything else is exactly as captured. How tokens are used (two layers, components read role tokens only) is in [ADR-0005](../adr/0005-plain-css-with-two-token-layers.md).
+On top of the captured values, a few were **decided for CabbageMeet** in the architecture interview on 2026-12-05: contrast fixes, the heatmap ramp, slot states, motion and a few small gaps. The grid's maximum column width followed on 2026-12-06, and the month calendar's date width on 2026-12-07. They're listed in [CabbageMeet additions](#cabbagemeet-additions), and the ones that are tokens are marked `[CM]` in `tokens.css`. Everything else is exactly as captured. How tokens are used (two layers, components read role tokens only) is in [ADR-0005](../adr/0005-plain-css-with-two-token-layers.md).
 
 ## Sources and pages visited
 
@@ -276,7 +276,7 @@ No monospace font is used by either site.
 
 ## CabbageMeet additions
 
-Decided 2026-12-05. Marked `[CM]` in `tokens.css`. A visual comparison of the heatmap ramps and slot states was reviewed while deciding.
+Decided 2026-12-05 unless a section gives its own date. The tokens among them are marked `[CM]` in `tokens.css`. A visual comparison of the heatmap ramps and slot states was reviewed while deciding.
 
 ### Contrast fixes
 
@@ -318,6 +318,10 @@ The entry screen shows **one combined grid**: each slot's fill is the heat level
 ### Grid columns
 
 Decided 2026-12-06. Date columns stretch with the space and stop at `--grid-column-max-width` (96px, four slot heights) on any screen. A grid narrower than its container sits at the left, lined up with the text above it. When a column can't be at least 44px wide, the dates page instead ([ADR-0009](../adr/0009-availability-grid-touch-and-drag.md), [ADR-0010](../adr/0010-grid-keyboard-read-only-heatmaps-column-width.md)).
+
+### Calendar dates
+
+**[CM]** Decided 2026-12-07. In the month calendar, every date is 44px tall and both month buttons are 44×44px. A date is a seventh of the row wide, so it's 44px wide only on screens 360px and wider: seven 44px dates and six 2px gaps need 320px, and the page keeps 20px of side padding (`--gutter-compact`) on each side. On narrower screens a date narrows with the row, to about 38px at 320px. That's still well above WCAG 2.5.8's 24px minimum, which the availability grid's 24px slots already rely on ([ADR-0009](../adr/0009-availability-grid-touch-and-drag.md), [ADR-0010](../adr/0010-grid-keyboard-read-only-heatmaps-column-width.md)), so the layout stays. Letting the dates spread into the side padding, and narrower side padding on small screens, were considered and rejected.
 
 ### Small gaps filled
 
