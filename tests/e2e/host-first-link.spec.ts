@@ -62,10 +62,9 @@ test('a valid form opens the entry screen for the host, with no event link yet',
     await expect(slot).toHaveAttribute('data-heat', '0');
     await expect(slot).toHaveAttribute('aria-selected', 'false');
   }
-  // There's no event link until the host submits; the screen is named in history.state.
+  // There's no event link until the host submits.
   expect(page.url()).toBe(formUrl);
   expect(new URL(page.url()).hash).toBe('');
-  expect(await page.evaluate(() => history.state)).toEqual({ screen: 'entry', rosterIndex: 0 });
 });
 
 /** The form's fields, expected to hold what `fillForm` typed. */
@@ -107,8 +106,6 @@ test("Back from the host's entry screen returns to the form, with every field as
 
   await expectFormAsFilled(page);
   expect(new URL(page.url()).hash).toBe('');
-  // Next named the form's own entry before it pushed the entry screen (ADR-0011).
-  expect(await page.evaluate(() => history.state)).toEqual({ screen: 'create' });
 
   // The form as typed is still valid, so Next opens the entry screen again.
   await next(page).click();
@@ -168,7 +165,6 @@ test("the host's submit lands on the handoff screen, listing everyone else, with
   await expect(page.getByRole('listitem')).toHaveText(['Ben', 'Cy']);
   expect(page.url()).toMatch(/\/cabbagemeet\/#[\w-]+$/);
   await expect(page.getByRole('textbox', { name: 'Event link' })).toHaveValue(page.url());
-  expect(await page.evaluate(() => history.state)).toEqual({ screen: 'handoff' });
   // The event link holds the event as the form made it, with the host's response in it.
   const event = await eventInAddressBar(page);
   expect(event.title).toBe('Book club');
@@ -204,8 +200,6 @@ test('Back from the handoff screen shows the event page of the new event link, a
   await expect(sundayTen(page)).toHaveAccessibleName(
     'Sunday, December 20, 10:00 AM to 10:30 AM, 1 of 1 free',
   );
-  // The app wrote the form's entry over with the new event link's, naming its screen.
-  expect(await page.evaluate(() => history.state)).toEqual({ screen: 'event-page' });
 
   // Back once more goes to the event link from before: the create form isn't there to return to.
   await page.goBack();

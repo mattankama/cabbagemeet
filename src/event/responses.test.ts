@@ -4,6 +4,7 @@ import {
   HOST,
   host,
   isComplete,
+  isPending,
   pendingParticipants,
   submitResponse,
 } from './event';
@@ -48,6 +49,22 @@ describe('pending participants', () => {
     };
     expect(pendingParticipants(everyone)).toEqual([]);
     expect(isComplete(everyone)).toBe(true);
+  });
+});
+
+describe('a pending participant', () => {
+  test('is a participant on the roster with no response yet', () => {
+    expect(isPending(event, 1)).toBe(true);
+    expect(isPending(event, 3)).toBe(true);
+  });
+
+  test('is not a participant who has responded, even with an empty response', () => {
+    expect(isPending(event, HOST)).toBe(false);
+    expect(isPending(event, 2)).toBe(false);
+  });
+
+  test.each([-1, 4, 1.5])('is not someone who isn’t on the roster (index %d)', (index) => {
+    expect(isPending(event, index)).toBe(false);
   });
 });
 

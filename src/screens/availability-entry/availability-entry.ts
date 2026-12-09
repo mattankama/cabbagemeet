@@ -19,8 +19,11 @@ function othersCaption(event: EventValue, rosterIndex: RosterIndex): string {
 }
 
 export interface AvailabilityEntryOptions {
-  /** Called once, with the slots marked, when the participant submits their response. */
-  readonly onSubmit?: (response: Response) => void;
+  /**
+   * Called with the slots marked when the participant submits their response. It resolves
+   * to whether the submit finished: until one that didn't, Submit does nothing more.
+   */
+  readonly onSubmit?: (response: Response) => Promise<{ readonly ok: boolean }>;
 }
 
 /**
@@ -39,10 +42,12 @@ export function availabilityEntryScreen(
   let selection: ReadonlySet<SlotIndex> = new Set();
   let submitted = false;
 
-  const submit = () => {
-    if (submitted) return;
+  const submit = async () => {
+    if (submitted || !onSubmit) return;
     submitted = true;
-    onSubmit?.(selection);
+    const { ok } = await onSubmit(selection);
+    // A submit that couldn't finish lets the participant submit again.
+    if (!ok) submitted = false;
   };
 
   /** "Submit anyway?" A `<dialog>` that closes with the button's value as its return value. */
@@ -70,7 +75,7 @@ export function availabilityEntryScreen(
     actions.append(submitAnyway, keepEditing);
     dialog.append(question, actions);
     dialog.addEventListener('close', () => {
-      if (dialog.returnValue === 'submit') submit();
+      if (dialog.returnValue === 'submit') void submit();
     });
     return dialog;
   };
@@ -107,7 +112,7 @@ export function availabilityEntryScreen(
       submitButton.setAttribute('aria-describedby', note.id);
       const dialog = confirmEmpty();
       submitButton.addEventListener('click', () => {
-        if (selection.size > 0) return submit();
+        if (selection.size > 0) return void submit();
         dialog.returnValue = '';
         dialog.showModal();
       });

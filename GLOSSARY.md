@@ -63,3 +63,9 @@ _Avoid_: group grid, availability chart
 **Results**:
 What a complete event shows: the heatmap and a ranked list of the best time ranges.
 _Avoid_: schedule, outcome, summary
+
+### The app
+
+**Screen**:
+One of the six things CabbageMeet shows at a time: the create-event form, the event page, the entry screen (where a participant marks their availability), the handoff screen, Results, or the broken-link screen.
+_Avoid_: view, route, step

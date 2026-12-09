@@ -264,6 +264,11 @@ export function host(event: EventValue): Participant {
   return participant;
 }
 
+/** Whether the participant at `rosterIndex` is pending: on the roster, with no response yet. */
+export function isPending(event: EventValue, rosterIndex: RosterIndex): boolean {
+  return event.participants[rosterIndex]?.response === null;
+}
+
 /** The participants with no response yet, in roster order. */
 export function pendingParticipants(event: EventValue): readonly RosterEntry[] {
   return event.participants.flatMap(({ name, response }, index) =>
@@ -290,9 +295,10 @@ export function submitResponse(
   rosterIndex: RosterIndex,
   response: Response,
 ): SubmitResponseResult {
-  const participant = event.participants[rosterIndex];
-  if (participant === undefined) return { ok: false, reason: 'not-on-roster' };
-  if (participant.response !== null) return { ok: false, reason: 'already-responded' };
+  if (!isPending(event, rosterIndex)) {
+    const onRoster = event.participants[rosterIndex] !== undefined;
+    return { ok: false, reason: onRoster ? 'already-responded' : 'not-on-roster' };
+  }
 
   const participants = event.participants.map((other, i) =>
     i === rosterIndex ? { name: other.name, response: new Set(response) } : other,
