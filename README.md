@@ -71,7 +71,7 @@ flowchart TD
 | `src/availability-grid/`, `src/month-calendar/` | The two hand-built UI components. |
 | `src/dom/` | A small helper for building DOM elements, shared by everything. |
 | `src/screens/` | The five screens (plus one for a broken link). Each is thin and uses the modules above. |
-| `src/app/` | Shows the right screen and keeps the browser's Back button sensible. |
+| `src/app/` | Shows the right screen and keeps the browser's Back button sensible. `screen-history.ts` decides which screen to show and every move between screens; it reaches the browser's history through a small adapter, so its tests run without a browser. |
 | `src/styles/` | Plain CSS and the design tokens. Dark mode only. |
 | `tests/e2e/` | Playwright tests that walk through the app on phone-sized screens. |
 | `docs/adr/` | The decisions behind the design, one file each. |

@@ -24,5 +24,6 @@ Screens that share one event link get separate browser-history entries, so Back 
 
 ## Consequences
 
-- The submit sequence waits for one asynchronous `popstate` before it replaces and pushes, and the app doesn't render for that event. Playwright tests cover Back from every screen ([ADR-0007](./0007-testing-strategy.md)).
+- The screen history (`src/app/screen-history.ts`) owns these moves, and reaches the tab's history only through the history seam. The submit sequence waits for one asynchronous `popstate` before it replaces and pushes, and no screen shows for that event: the browser's adapter doesn't report it.
+- Node tests check every move's history entries against an in-memory history, and Playwright tests cover Back from every screen on top of them ([ADR-0007](./0007-testing-strategy.md)).
 - When [ADR-0004](./0004-event-link-encoding.md) says the new event link replaces the old one in the tab's history, it means this sequence.
