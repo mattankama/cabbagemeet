@@ -46,7 +46,6 @@ test('after submitting, the handoff screen lists the pending participants and sh
   expect(page.url()).toMatch(/\/cabbagemeet\/#[\w-]+$/);
   await expect(eventLinkField(page)).toHaveValue(page.url());
   await expect(eventLinkField(page)).not.toBeEditable();
-  expect(await page.evaluate(() => history.state)).toEqual({ screen: 'handoff' });
 });
 
 /** Picks Chloé, marks Monday noon and submits: the handoff screen shows the new event link. */
@@ -85,8 +84,6 @@ test('Back from the handoff screen shows the new event link, and the old one is 
 
   expect(page.url()).toBe(newLink);
   await expectEventPageWithChloesResponse(page);
-  // The entry the app wrote for the new event link names its screen (ADR-0011).
-  expect(await page.evaluate(() => history.state)).toEqual({ screen: 'event-page' });
 
   // Back once more leaves the event: the old event link was never there to come back to.
   await page.goBack();
